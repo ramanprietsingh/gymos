@@ -1,0 +1,6 @@
+{
+  "name": "GymOS",
+  "description": "GymOS by Akaal Innovations India Pvt. Ltd. — The Operating System for Modern Gyms for the Indian market.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
