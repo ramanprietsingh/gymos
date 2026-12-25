@@ -1,4 +1,4 @@
-DirectoryIndex web/index.html index.html
+DirectoryIndex web/index.html dist/index.html index.html
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
@@ -9,13 +9,27 @@ DirectoryIndex web/index.html index.html
   RewriteRule ^(?:\.env|package(?:-lock)?\.json|bun\.lock|tsconfig\.json|vite\.config\.ts|eslint\.config\.js|server\.(?:ts|js)|firestore\.rules|DRAFT_firestore\.rules|firebase-applet-config\.json|firebase-blueprint\.json|metadata\.json|security_spec\.md) - [F,L,NC]
   RewriteRule ^src/.*\.(?:ts|tsx|js|jsx|css|json|md)$ - [F,L,NC]
 
-  # Never rewrite requests already targeting /web/
-  RewriteRule ^web(?:/|$) - [L]
+  # Never rewrite requests already targeting /web/ or /dist/
+  RewriteRule ^(?:web|dist)(?:/|$) - [L]
 
-  # Serve built assets (JS, CSS, images) from web/
+  # Serve built assets from web/ if present
   RewriteCond %{DOCUMENT_ROOT}/web%{REQUEST_URI} -f
   RewriteRule ^(.*)$ web/$1 [L]
 
-  # Route all SPA paths (/, /superadmin, /admin, /login, /onboarding) to web/index.html
+  # Serve built assets from dist/ if present
+  RewriteCond %{DOCUMENT_ROOT}/dist%{REQUEST_URI} -f
+  RewriteRule ^(.*)$ dist/$1 [L]
+
+  # Route all SPA paths to web/index.html if present
+  RewriteCond %{DOCUMENT_ROOT}/web/index.html -f
   RewriteRule ^ web/index.html [L]
+
+  # Otherwise route all SPA paths to dist/index.html if present
+  RewriteCond %{DOCUMENT_ROOT}/dist/index.html -f
+  RewriteRule ^ dist/index.html [L]
+
+  # Safe fallback if neither built folder exists yet
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.html [L]
 </IfModule>
