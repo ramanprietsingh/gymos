@@ -1,4 +1,4 @@
-DirectoryIndex dist/index.html index.html
+DirectoryIndex web/index.html index.html
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
@@ -9,13 +9,13 @@ DirectoryIndex dist/index.html index.html
   RewriteRule ^(?:\.env|package(?:-lock)?\.json|bun\.lock|tsconfig\.json|vite\.config\.ts|eslint\.config\.js|server\.(?:ts|js)|firestore\.rules|DRAFT_firestore\.rules|firebase-applet-config\.json|firebase-blueprint\.json|metadata\.json|security_spec\.md) - [F,L,NC]
   RewriteRule ^src/.*\.(?:ts|tsx|js|jsx|css|json|md)$ - [F,L,NC]
 
-  # Never rewrite requests already targeting /dist/
-  RewriteRule ^dist(?:/|$) - [L]
+  # Never rewrite requests already targeting /web/
+  RewriteRule ^web(?:/|$) - [L]
 
-  # Serve built assets (JS, CSS, images) from dist/
-  RewriteCond %{DOCUMENT_ROOT}/dist%{REQUEST_URI} -f
-  RewriteRule ^(.*)$ dist/$1 [L]
+  # Serve built assets (JS, CSS, images) from web/
+  RewriteCond %{DOCUMENT_ROOT}/web%{REQUEST_URI} -f
+  RewriteRule ^(.*)$ web/$1 [L]
 
-  # Route all SPA paths (/, /superadmin, /admin, /login, /onboarding) to dist/index.html
-  RewriteRule ^ dist/index.html [L]
+  # Route all SPA paths (/, /superadmin, /admin, /login, /onboarding) to web/index.html
+  RewriteRule ^ web/index.html [L]
 </IfModule>

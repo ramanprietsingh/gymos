@@ -25,6 +25,12 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+          // Mirror the built static bundle to web/ (AI Studio GitHub sync skips dist/).
+          const webDir = path.resolve(__dirname, 'web');
+          if (fs.existsSync(distDir)) {
+            fs.rmSync(webDir, {recursive: true, force: true});
+            fs.cpSync(distDir, webDir, {recursive: true, force: true});
+          }
         },
       },
     ],
