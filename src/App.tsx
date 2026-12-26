@@ -145,7 +145,9 @@ function GymOSRouter() {
 
   if (route.path === '/portal') {
     const consolePath =
-      trustedUser.portalRole === 'GYM_ADMIN'
+      trustedUser.portalRole === 'SUPER_ADMIN'
+        ? '/superadmin'
+        : trustedUser.portalRole === 'GYM_ADMIN'
         ? '/admin'
         : trustedUser.portalRole === 'UNBOARDED'
         ? '/onboarding'
@@ -201,7 +203,7 @@ function GymOSRouter() {
       );
     }
 
-    return <LoginView />;
+    return <LoginView onReturnToConsole={() => navigate('/superadmin', false)} />;
   }
 
   // Gym Admin Portal (/admin or /gym-admin)

@@ -5,7 +5,7 @@ DirectoryIndex web/index.html dist/index.html index.html
   RewriteBase /
 
   # Block direct access to private source, server, and config files when repo root is deployed directly
-  RewriteRule ^(?:server|tests|\.git|\.aistudio)(?:/|$) - [F,L,NC]
+  RewriteRule ^(?:server|tests|\.git|\.github|\.aistudio)(?:/|$) - [F,L,NC]
   RewriteRule ^(?:\.env|package(?:-lock)?\.json|bun\.lock|tsconfig\.json|vite\.config\.ts|eslint\.config\.js|server\.(?:ts|js)|firestore\.rules|DRAFT_firestore\.rules|firebase-applet-config\.json|firebase-blueprint\.json|metadata\.json|security_spec\.md) - [F,L,NC]
   RewriteRule ^src/.*\.(?:ts|tsx|js|jsx|css|json|md)$ - [F,L,NC]
 

@@ -182,6 +182,15 @@ function mapFirebaseAuthError(err: unknown): string {
   if (code === 'auth/popup-closed-by-user') {
     return 'Sign-in window was closed before completion.';
   }
+  if (code === 'auth/popup-blocked') {
+    return 'Browser blocked the Google sign-in popup. Allow popups for this site or open the app in a new tab and try again.';
+  }
+  if (code === 'auth/cancelled-popup-request') {
+    return 'Another sign-in popup is already open. Please close it and try again.';
+  }
+  if (code === 'auth/network-request-failed') {
+    return 'Network error during sign-in. Please check your internet connection and try again.';
+  }
   if (code === 'auth/unauthorized-domain') {
     return 'This domain is not yet added to Firebase Authorized Domains. Add it in Firebase Console -> Authentication -> Settings -> Authorized domains.';
   }
