@@ -1,0 +1,1236 @@
+# GYMOS — COMPLETE MASTER PRODUCT & DEVELOPMENT PROMPT
+## GymOS by Akaal Innovations
+### The Operating System for Modern Gyms
+**Tagline:** One Platform. Every Gym Operation.
+
+---
+
+# 1. ROLE AND PROJECT OBJECTIVE
+
+Act as a Senior SaaS Product Architect, Full-Stack Engineer, UI/UX Designer, Database Architect, Security Engineer and QA Engineer.
+
+Build GymOS, a commercial, subscription-based, multi-tenant Gym Management CRM SaaS platform for the Indian fitness industry.
+
+This is not a basic gym management dashboard or a static UI project.
+
+Build a scalable commercial software product with two distinct portals:
+
+1. Super Admin Portal — for Akaal Innovations.
+2. Gym Admin Portal — for paying gym customers.
+
+The product must be simple enough for a small gym owner and powerful enough for multi-branch gym chains.
+
+The first priority is a reliable, usable web application with complete business workflows, tenant isolation, accurate financial data and a polished interface.
+
+Do not generate the entire product in one uncontrolled build. Follow the mandatory phased execution process defined in this prompt.
+
+# 2. PRODUCT OWNERSHIP AND BRAND IDENTITY
+
+GymOS is a proprietary SaaS product owned, developed, operated, marketed and commercially managed by:
+
+**Akaal Innovations India Pvt. Ltd.**
+
+Product identity:
+
+- Product name: GymOS
+- Brand: GymOS by Akaal Innovations
+- Positioning: The Operating System for Modern Gyms.
+- Tagline: One Platform. Every Gym Operation.
+
+Akaal Innovations is the parent company and legal/commercial owner of GymOS.
+
+Requirements:
+- GymOS must have its own professional product identity.
+- Display the association with Akaal Innovations consistently.
+- Super Admin represents the authorized Akaal Innovations platform owner.
+- Subscription plans, platform billing, customer onboarding and commercial operations belong to Akaal Innovations.
+- Gym customers receive access to their own Gym Admin Portal.
+- Never represent GymOS as a third-party product or as a product owned by gym customers.
+- Include About GymOS, Contact Support, Terms of Service, Privacy Policy and copyright information.
+- Keep company address, legal identifiers, contact details and other legal information configurable.
+- Never invent legal details.
+
+# 3. TARGET MARKET AND BUSINESS MODEL
+
+Target market: India.
+
+Customer segments:
+- Small and medium gyms.
+- Premium gyms.
+- Fitness studios.
+- Personal training studios.
+- Multi-branch gym chains.
+- Fitness franchises.
+
+Business model:
+- Monthly subscriptions.
+- Quarterly subscriptions.
+- Annual subscriptions.
+- Configurable trial periods.
+- Configurable subscription plans.
+- Branch-based limits.
+- Member-based limits.
+- Feature-based plan restrictions.
+- Upgrade and downgrade options.
+
+Build the platform so that Akaal Innovations can onboard and manage hundreds of independent gym businesses without mixing their data.
+
+Pilot with 5–10 real gyms before scaling. Targets such as 50 or 100 paying gyms are business goals, not guaranteed outcomes.
+
+# 4. PORTAL ARCHITECTURE
+
+There must be two distinct portals.
+
+## A. SUPER ADMIN PORTAL
+
+Route: `/super-admin`
+
+This portal belongs exclusively to authorized Akaal Innovations platform administrators.
+
+Dashboard:
+- Total registered gyms.
+- Active gyms.
+- Suspended gyms.
+- Trial gyms.
+- Active subscriptions.
+- Expiring subscriptions.
+- Monthly Recurring Revenue (MRR).
+- Annual Recurring Revenue (ARR).
+- Platform payments.
+- Failed payments.
+- New registrations.
+- Platform growth.
+- Branch and member usage.
+- Integration health.
+- Support tickets.
+- Platform audit logs.
+
+Modules:
+1. Platform Dashboard.
+2. Organization Management.
+3. Gym Onboarding.
+4. Subscription Plans.
+5. Subscription Management.
+6. Trials Management.
+7. Platform Billing.
+8. Platform Payments.
+9. Feature Flags.
+10. Usage and Limits.
+11. Support Tickets.
+12. Integrations Monitoring.
+13. Platform Settings.
+14. Audit Logs.
+
+Super Admin must be able to:
+- Register and onboard gym organizations.
+- Activate or suspend gym accounts.
+- Assign subscription plans.
+- Configure trials.
+- View subscription status.
+- Manage plan limits.
+- Monitor platform revenue.
+- Monitor integration health.
+- Review support requests.
+- Manage feature availability.
+
+Security:
+- No public Super Admin registration.
+- Initial owner account must be provisioned securely server-side.
+- No unrestricted access to private gym data.
+- Support access must be purpose-specific, authorized, time-limited and audited.
+
+## B. GYM ADMIN PORTAL
+
+Route: `/admin` or `/gym-admin`
+
+This is the interface for paying gym customers.
+
+A Gym Admin must only see:
+- Their own organization.
+- Their authorized branches.
+- Their own members.
+- Their own memberships.
+- Their own leads.
+- Their own payments and invoices.
+- Their own reports.
+- Their own settings.
+
+Gym Admin must never access another gym's information.
+
+# 5. SUPER ADMIN — SAFE GYM ADMIN PREVIEW
+
+Implement a button in Super Admin:
+
+**Switch to Gym Admin View**
+
+This feature allows Akaal Innovations to inspect the customer-facing Gym Admin interface.
+
+Requirements:
+- Show a visible PREVIEW MODE indicator.
+- Use isolated demo data or an explicitly authorized test tenant.
+- Do not silently impersonate real customers.
+- Do not bypass customer permissions.
+- Do not expose private gym data.
+- Disable destructive actions and real financial transactions.
+- Provide a Return to Super Admin option.
+- Audit authorized support access separately.
+
+The purpose is to inspect the complete Gym Admin product before onboarding customers.
+
+# 6. CRITICAL REQUIREMENT — COMPLETE GYM ADMIN PREVIEW SYSTEM
+
+## Current problem to prevent
+
+The application must not display blank pages when the user opens Members, Memberships or other modules.
+
+A message such as "Action Disabled in Preview Mode" is not an acceptable replacement for a functional interface.
+
+**Preview Mode must restrict real data modifications, not restrict visibility, navigation or exploration.**
+
+The entire Gym Admin interface must be inspectable with realistic demo data.
+
+## Preview Mode behaviour
+
+Allow:
+- Sidebar navigation.
+- Dashboard exploration.
+- Search.
+- Sorting.
+- Filtering.
+- Pagination.
+- Opening records.
+- Viewing member profiles.
+- Opening membership details.
+- Switching tabs.
+- Viewing charts.
+- Viewing invoice details.
+- Exploring reports.
+- Viewing settings.
+- Opening workflow previews.
+- Date-range filtering.
+- Branch switching using demo branches.
+
+Keep restricted:
+- Real member creation.
+- Real member updates.
+- Real deletion.
+- Real membership changes.
+- Real payments.
+- Real refunds.
+- Actual WhatsApp messages.
+- Actual biometric device operations.
+- Real subscription changes.
+- Production exports containing private customer data.
+
+For restricted actions:
+- Show a disabled button or clearly labelled simulation.
+- Explain why the action is restricted.
+- Never silently fail.
+- Never falsely report a real operation as completed.
+
+## A. DASHBOARD
+
+Build a complete populated dashboard.
+
+KPI cards:
+- Total Members.
+- Active Members.
+- New Registrations.
+- Expiring Memberships.
+- Today's Attendance.
+- Monthly Collections.
+- Pending Dues.
+- Monthly Expenses.
+- Estimated Profit.
+- Lead Conversion Rate.
+
+Additional sections:
+- Attendance graph.
+- Revenue chart.
+- Collection trends.
+- Recent activities.
+- Upcoming renewals.
+- Today's leads.
+- Branch performance.
+- Daily Business Briefing.
+- Important alerts.
+- Membership expiry alerts.
+
+All dashboard metrics should be derived from demo records wherever possible.
+
+## B. MEMBERS
+
+Build a complete Member Management CRM.
+
+Member directory:
+- Member ID.
+- Profile avatar.
+- Full name.
+- Mobile number.
+- Email.
+- Membership plan.
+- Joining date.
+- Expiry date.
+- Branch.
+- Membership status.
+
+Functional UI:
+- Search members.
+- Filter by membership status.
+- Filter by branch.
+- Filter by joining date.
+- Sort columns.
+- Pagination.
+- Open member profile.
+
+Member profile:
+- Personal information.
+- Contact information.
+- Emergency contact.
+- Profile photo.
+- Membership details.
+- Membership history.
+- Payment history.
+- Attendance history.
+- Documents.
+- Notes.
+- Activity timeline.
+
+Support duplicate detection, custom fields and Excel import/export previews.
+
+## C. MEMBERSHIPS
+
+Build a complete Membership Management interface.
+
+Show:
+- Membership plan cards.
+- Daily plans.
+- Weekly plans.
+- Monthly plans.
+- Quarterly plans.
+- Half-yearly plans.
+- Annual plans.
+- Custom plans.
+- Session-based plans.
+- Family plans.
+- Corporate plans.
+- Personal training packages.
+
+Membership statuses:
+- Active.
+- Expiring Soon.
+- Expired.
+- Frozen.
+- Cancelled.
+
+Display:
+- Plan name.
+- Member name.
+- Start date.
+- Expiry date.
+- Amount.
+- Payment status.
+- Renewal history.
+- Membership analytics.
+
+Include detail views and workflow previews for:
+- Renew.
+- Freeze.
+- Extend.
+- Upgrade.
+- Downgrade.
+- Transfer.
+- Cancel.
+
+These operations must remain simulated or disabled in Safe Preview Mode.
+
+## D. LEADS CRM
+
+Build a complete sales pipeline.
+
+Lead statuses:
+- New.
+- Contacted.
+- Interested.
+- Trial Scheduled.
+- Trial Completed.
+- Negotiation.
+- Converted.
+- Lost.
+
+Display:
+- Lead name.
+- Phone.
+- Email.
+- Lead source.
+- Interested plan.
+- Follow-up date.
+- Assigned staff.
+- Trial booking.
+- Notes.
+- Activity history.
+
+Include:
+- Search.
+- Filters.
+- Pipeline view.
+- Lead detail page.
+- Follow-up timeline.
+- Conversion analytics.
+
+## E. ATTENDANCE
+
+Build a complete Attendance Management interface.
+
+Display:
+- Today's attendance.
+- Check-in.
+- Check-out.
+- Member name.
+- Member ID.
+- Entry time.
+- Exit time.
+- Attendance status.
+- Branch.
+- Attendance history.
+- Daily and weekly charts.
+- Peak-hour analytics.
+
+Include preview interfaces for:
+- Biometric attendance.
+- Face recognition attendance.
+- RFID attendance.
+- QR attendance.
+- Authorized manual attendance.
+
+Show biometric device status and sync logs.
+
+Simulated biometric events must be clearly labelled TEST DATA.
+
+Preserve denied and review events. Do not silently discard attendance events.
+
+## F. BILLING AND PAYMENTS
+
+Build a complete billing interface.
+
+Show:
+- Invoice directory.
+- Invoice details.
+- Payment records.
+- Payment methods.
+- Cash.
+- UPI.
+- Card.
+- Online payments.
+- Pending payments.
+- Partial payments.
+- Outstanding dues.
+- Refund history.
+- Collection analytics.
+- GST configuration.
+- Invoice status.
+
+Provide a payment workflow preview.
+
+Never process actual payments in Safe Preview Mode.
+
+## G. EXPENSES
+
+Show:
+- Expense dashboard.
+- Expense categories.
+- Rent.
+- Electricity.
+- Salaries.
+- Equipment.
+- Maintenance.
+- Marketing.
+- Vendor payments.
+- Expense records.
+- Monthly expense charts.
+- Profit and loss summary.
+
+Clearly distinguish:
+- Revenue.
+- Amount collected.
+- Outstanding dues.
+- Expenses.
+- Estimated profit.
+
+Do not treat pending dues as collected revenue.
+
+## H. STAFF
+
+Build a staff management interface.
+
+Show:
+- Staff directory.
+- Profile.
+- Designation.
+- Joining date.
+- Contact information.
+- Salary information preview.
+- Attendance.
+- Leave records.
+- Trainer details.
+
+No staff login roles need to be activated in the MVP.
+
+## I. CLASSES AND PERSONAL TRAINING
+
+Show:
+- Class timetable.
+- Yoga.
+- Zumba.
+- Strength Training.
+- Cardio.
+- Group classes.
+- Trainer assignment.
+- Class capacity.
+- Member bookings.
+- Personal training packages.
+- PT session history.
+
+Include calendar and list views.
+
+## J. EQUIPMENT
+
+Show:
+- Equipment inventory.
+- Equipment name.
+- Category.
+- Purchase date.
+- Warranty.
+- Condition.
+- Maintenance schedule.
+- Service history.
+- Equipment status.
+
+Include maintenance reminders and equipment detail pages.
+
+## K. REPORTS
+
+Build a complete Report Centre.
+
+Reports:
+- Member Reports.
+- Membership Reports.
+- Revenue Reports.
+- Expense Reports.
+- Attendance Reports.
+- Lead Reports.
+- Trainer Performance.
+- Branch Performance.
+- Membership Renewals.
+- Outstanding Dues.
+
+Include:
+- Date filters.
+- Branch filters.
+- Charts.
+- Summary tables.
+- Export previews.
+
+Export actions must remain disabled in Safe Preview Mode unless they export isolated demo data safely.
+
+## L. BRANCHES
+
+Show:
+- Branch directory.
+- Branch name.
+- Location.
+- Branch manager.
+- Total members.
+- Active memberships.
+- Monthly revenue.
+- Attendance.
+- Branch comparison dashboard.
+
+Provide demo branch switching and branch-level data views.
+
+## M. AUTOMATIONS
+
+Build an Automation Centre.
+
+Include workflows for:
+- Membership expiry reminders.
+- Renewal reminders.
+- Birthday messages.
+- Payment reminders.
+- Lead follow-ups.
+- Trial reminders.
+- Inactive member alerts.
+
+Display:
+- Workflow name.
+- Trigger.
+- Conditions.
+- Actions.
+- Status.
+- Execution history.
+- WhatsApp template status.
+- Consent and opt-out status.
+
+Do not send actual WhatsApp messages in preview mode.
+
+## N. SETTINGS
+
+Build a complete settings interface.
+
+Sections:
+- Gym Profile.
+- Business Information.
+- Branding.
+- GST Configuration.
+- Membership Settings.
+- Attendance Settings.
+- Notification Preferences.
+- Branch Settings.
+- User and Role Settings Preview.
+- Integration Settings.
+- Security Settings.
+
+# 7. PREVIEW DEMO DATA
+
+Create realistic fictional demo data for Apex Iron Athletics.
+
+Suggested dataset:
+- 50 members.
+- 12 membership plans.
+- 20 leads.
+- 30 attendance records.
+- 20 invoices.
+- 15 expense records.
+- 8 staff members.
+- 6 trainers.
+- 8 classes.
+- 15 equipment records.
+- 2 branches.
+
+Requirements:
+- Every table must be populated.
+- Every detail page must have sample content.
+- Dashboard metrics must reconcile with underlying demo records wherever possible.
+- All demo data must be isolated from production.
+- Label simulated records as DEMO DATA or TEST DATA.
+- Do not present fabricated integration activity as real.
+
+# 8. UI/UX DESIGN SYSTEM
+
+Create a premium, modern SaaS interface.
+
+Visual direction:
+- Clean white/light interface.
+- Navy blue and blue accents.
+- Professional typography.
+- Consistent spacing.
+- Modern tables.
+- Dashboard cards.
+- Clear status badges.
+- Professional charts.
+- Consistent icons.
+- Responsive desktop and tablet layouts.
+- Useful empty states.
+- Loading and error states.
+
+Avoid:
+- Oversized blank areas.
+- Placeholder-only pages.
+- Inconsistent layouts.
+- Unnecessary decorative elements.
+- Buttons that do nothing without explanation.
+
+All modules should share a consistent design system.
+
+# 9. CORE GYMOS PRODUCT MODULES
+
+Beyond the preview interface, implement the following product capabilities in the appropriate development phases.
+
+1. Authentication.
+2. Gym onboarding.
+3. Smart Dashboard.
+4. Member CRM.
+5. Membership Lifecycle Management.
+6. Lead CRM.
+7. Smart Attendance.
+8. Biometric Integration Engine.
+9. Billing and Payments.
+10. WhatsApp Automation Centre.
+11. Expenses and Profitability.
+12. Staff and HR Records.
+13. Classes and Personal Training.
+14. Equipment and Maintenance.
+15. Reports and Analytics.
+16. Multi-Branch Management.
+17. AI Business Assistant.
+18. SaaS Subscription Management.
+
+## GymOS Signature Intelligence
+
+Build practical, explainable intelligence features:
+
+- Daily Business Briefing.
+- Churn Indicators.
+- Revenue Leakage Detector.
+- Peak-Hour Intelligence.
+- Lead Recovery Assistant.
+- Gym Operations Checklist.
+- Migration Assistant.
+- Self-Service Reception Kiosk — future milestone.
+
+AI recommendations must explain their underlying data and reasoning. Do not invent business facts or promise guaranteed results.
+
+# 10. TECHNICAL ARCHITECTURE
+
+Preferred technology:
+
+Frontend:
+- React.
+- TypeScript.
+- Tailwind CSS.
+- Reusable components.
+- Responsive layouts.
+
+Backend:
+- Firebase Authentication.
+- Cloud Firestore.
+- Cloud Functions.
+- Firebase Storage.
+- Firebase Cloud Messaging.
+
+Payments:
+- Razorpay.
+
+Notifications:
+- Official WhatsApp Business Platform.
+- SMS.
+- Email.
+- Firebase Cloud Messaging.
+
+Future Android:
+- React Native and Expo where compatible.
+- Native modules when hardware requires them.
+
+Use a modular architecture with clean separation of frontend, backend, services, data models and integrations.
+
+Do not hardcode credentials or secrets.
+
+# 11. AUTHENTICATION AND AUTHORIZATION
+
+MVP active roles:
+1. Super Admin.
+2. Gym Admin.
+
+Future roles:
+- Receptionist.
+- Trainer.
+- Accountant.
+- Branch Manager.
+- Member.
+
+Use Firebase Authentication.
+
+After authentication:
+- Backend retrieves trusted user role.
+- Backend retrieves organization membership.
+- Backend retrieves branch permissions.
+- Super Admin redirects to `/super-admin`.
+- Gym Admin redirects to `/admin`.
+
+Never trust role, organizationId or branchId supplied by the frontend.
+
+Enforce authorization through backend checks and Firestore security rules.
+
+Gym Admin must not access Super Admin APIs or data by modifying URLs or frontend state.
+
+# 12. MULTI-TENANT DATABASE ARCHITECTURE
+
+Platform-level collections:
+
+- platform_admins
+- organizations
+- subscription_plans
+- organization_subscriptions
+- platform_invoices
+- platform_payments
+- platform_settings
+- support_tickets
+- feature_flags
+- platform_audit_logs
+
+Organization-level collections:
+
+- branches
+- organization_users
+- organization_settings
+- members
+- member_documents
+- member_notes
+- membership_plans
+- memberships
+- membership_history
+- leads
+- lead_activities
+- trial_bookings
+- invoices
+- payments
+- refunds
+- expenses
+- vendors
+- staff
+- staff_attendance
+- staff_leaves
+- salary_records
+- trainers
+- classes
+- class_bookings
+- pt_packages
+- pt_sessions
+- equipment
+- equipment_maintenance
+- attendance_events
+- attendance_sessions
+- biometric_devices
+- device_user_mappings
+- device_credentials
+- integration_logs
+- notification_templates
+- notification_jobs
+- notification_logs
+- automation_workflows
+- automation_executions
+- audit_logs
+- import_jobs
+- export_jobs
+- custom_fields
+
+Data rules:
+- Every organization record must be tenant-scoped.
+- Branch-specific records must carry branchId.
+- Use transactions for financial operations.
+- Use pagination for large datasets.
+- Avoid unbounded arrays.
+- Maintain audit history.
+- Use soft deletion where appropriate.
+- Implement data retention and deletion controls.
+- Encrypt and revoke device credentials securely.
+
+# 13. BIOMETRIC INTEGRATION ARCHITECTURE
+
+Evaluate exact compatibility with:
+- ZKTeco.
+- eSSL.
+- Matrix COSEC.
+- Other supported vendors.
+
+Integration methods:
+1. ADMS/HTTP push where supported.
+2. SDK/TCP pull through a local Windows/Linux Device Bridge.
+3. Official vendor middleware API.
+4. CSV fallback.
+
+Device Bridge requirements:
+- LAN communication.
+- SDK execution.
+- Local queue.
+- Retry mechanism.
+- Secure outbound cloud sync.
+- Device health monitoring.
+- Secure device registration.
+
+Security and data integrity:
+- Never expose biometric devices directly to the public internet.
+- Resolve organization and branch server-side from registered device credentials.
+- Never trust device-supplied organization IDs.
+- Map device user IDs to GymOS members.
+- Implement idempotency and deduplication.
+- Preserve immutable raw attendance events.
+- Use server timestamps.
+- Separate identity verification from membership entry authorization.
+- Expired, frozen or cancelled membership must create an appropriate denied/flagged event.
+- Prefer on-device matching.
+- Avoid storing raw fingerprint templates or face images.
+
+Simulator mode is the default until exact hardware model, firmware and protocol are validated.
+
+# 14. BILLING AND PAYMENT INTEGRITY
+
+Razorpay integration must use:
+- Server-side order creation.
+- Signature verification.
+- Webhook verification.
+- Idempotency.
+- Payment reconciliation.
+- Refund tracking.
+- Payment failure handling.
+
+Membership activation must occur only after verified payment or an explicitly authorized non-payment workflow.
+
+Never store secrets in frontend code.
+
+# 15. WHATSAPP AUTOMATION SECURITY
+
+Use the official WhatsApp Business Platform.
+
+Requirements:
+- Consent tracking.
+- Opt-out support.
+- Template approval status.
+- Delivery logs.
+- Retry handling.
+- Two-way inbox where supported.
+- Automation execution logs.
+
+Never claim WhatsApp is connected until an actual successful integration test passes.
+
+# 16. DATA ACCURACY AND BUSINESS INTELLIGENCE
+
+Financial calculations must distinguish:
+- Total billed amount.
+- Amount collected.
+- Pending dues.
+- Refunds.
+- Expenses.
+- Net collections.
+- Estimated profit.
+
+Use consistent date ranges, timezone handling, currency formatting and transaction-safe calculations.
+
+Use INR (₹) as the default currency and configurable GST settings.
+
+Do not count unpaid invoices as collected cash.
+
+# 17. QUALITY, RELIABILITY AND SECURITY
+
+Build for:
+- Reliability.
+- Speed.
+- Accurate calculations.
+- Simplicity.
+- Security.
+- Scalability.
+- Easy onboarding.
+- Practical automation.
+
+Implement:
+- Input validation.
+- Error handling.
+- Loading states.
+- Logging.
+- Audit trails.
+- Access control.
+- Backup strategy.
+- Database indexes.
+- Monitoring.
+- Recovery procedures.
+
+Do not claim production readiness without actual verification.
+
+# 18. COMPETITIVE POSITIONING
+
+Study the relevant gym software market, including:
+
+Indian products:
+- FitnessForce.
+- GymForce.
+- MyGymDesk.
+- OkFit.
+- GymOwl.
+- AdviceFit.
+- Torzil.
+- CoachFit.
+- Easy Gym Software.
+- Fitplus CRM.
+- GymCare.
+- GymPilot.
+- GymSathi.
+- FitnessDesk.
+- GymSmart.
+- Kasratbook.
+- GymLedger.
+
+International products:
+- Mindbody.
+- GymMaster.
+- Glofox.
+- Wellyx.
+- Zen Planner.
+
+Use competitor research to identify workflow gaps and improve GymOS.
+
+Do not copy proprietary interfaces or assets.
+
+GymOS should differentiate through:
+- Exceptional simplicity.
+- Reliable validated biometric integrations.
+- Accurate financial reporting.
+- Useful business intelligence.
+- Explainable AI.
+- Connected web, payment and WhatsApp workflows.
+- Multi-branch capabilities.
+- Better usability for Indian gym owners.
+
+Competitor feature and pricing claims must be independently verified before using them in commercial comparisons.
+
+# 19. MANDATORY DEVELOPMENT EXECUTION RULES
+
+These rules are compulsory.
+
+## RULE 1 — PHASE-WISE DEVELOPMENT
+
+Maintain separate phases.
+
+Phase 0 — Foundation:
+- Project inspection.
+- Architecture.
+- Design system.
+- Authentication foundation.
+- Tenant model.
+- Route structure.
+- Database design.
+- Preview Mode architecture.
+- Documentation.
+
+Phase 1 — Core Gym Admin MVP:
+- Dashboard.
+- Members.
+- Memberships.
+- Leads.
+- Attendance.
+- Billing.
+- Expenses.
+- Demo Preview System.
+
+Phase 2 — Business Operations:
+- Staff.
+- Classes.
+- Trainers.
+- Equipment.
+- Reports.
+- Branches.
+
+Phase 3 — Integrations:
+- Razorpay.
+- WhatsApp.
+- Biometric Device Bridge.
+
+Phase 4 — Intelligence:
+- AI Business Assistant.
+- Churn indicators.
+- Revenue leakage.
+- Daily Briefing.
+
+Phase 5 — SaaS Commercial Operations:
+- Super Admin.
+- Subscription management.
+- Organization onboarding.
+- Platform billing.
+
+Do not generate everything at once.
+
+Maintain:
+- BUILD_STATUS.md
+- TEST_RESULTS.md
+
+Do not proceed to Phase 1 until Phase 0 acceptance passes.
+
+After Phase 0, WAIT for explicit user approval before Phase 1.
+
+## RULE 2 — FIREBASE AND ENVIRONMENTS
+
+Configure:
+- Firebase Authentication.
+- Firestore.
+- Cloud Functions.
+- Storage.
+- FCM.
+
+Maintain separate:
+- Development.
+- Staging.
+- Production.
+
+Use secure environment variables and secret management.
+
+If credentials are unavailable, mark the integration BLOCKED.
+
+Never fake a successful Firebase connection.
+
+## RULE 3 — BIOMETRIC SIMULATION
+
+Use simulator/test mode until exact hardware validation.
+
+- Label all simulated data TEST DATA.
+- Isolate simulation from production.
+- Validate exact model, firmware, protocol and SDK.
+- Implement device registry, bridge, mappings, logs, retries and duplicate protection.
+
+## RULE 4 — PAYMENT AND WHATSAPP SECRETS
+
+Never hardcode Razorpay or WhatsApp credentials.
+
+Use secure server-side secret management.
+
+Verify:
+- Razorpay orders.
+- Payment signatures.
+- Webhooks.
+- Duplicate webhook handling.
+- WhatsApp consent.
+- Opt-out.
+- Template status.
+
+Integration labels:
+- NOT CONFIGURED.
+- CONFIGURED — NOT VERIFIED.
+- CONNECTED.
+
+Use CONNECTED only after a real successful test.
+
+## RULE 5 — TENANT ISOLATION AND PAYMENT TESTING
+
+After every relevant phase, test:
+- Gym A cannot access Gym B.
+- Branch access restrictions.
+- API bypass.
+- URL manipulation.
+- Document ID manipulation.
+- Unauthorized role access.
+
+Payment testing must include:
+- Success.
+- Failure.
+- Duplicate webhooks.
+- Invalid signatures.
+- Partial payments.
+- Refunds.
+- Reconciliation.
+- Membership activation only after verified payment.
+
+Record results in TEST_RESULTS.md.
+
+Critical failures block phase completion.
+
+## RULE 6 — ANDROID IS A SEPARATE MILESTONE
+
+Do not generate Android during Phase 0 or Phase 1.
+
+First stabilize:
+- Web application.
+- Backend.
+- APIs.
+- Business logic.
+- Authentication.
+- Tenant isolation.
+
+Later build a React Native/Expo Android app using the same backend.
+
+Initial mobile features:
+- Login.
+- Dashboard.
+- Member search.
+- Member profiles.
+- Membership/payment information.
+- Attendance monitoring.
+- Leads.
+- Push notifications.
+- Branch selection.
+
+## RULE 7 — PRODUCTION DEPLOYMENT GATE
+
+Before production deployment, verify:
+- Database backup.
+- Storage backup.
+- Restore testing.
+- Security rules.
+- Authorization.
+- Secret management.
+- Tenant isolation.
+- Audit logs.
+- Error monitoring.
+- Payment webhooks.
+- Biometric sync.
+- Notification failure monitoring.
+- Staging tests.
+- Database indexes.
+- SSL.
+- Domain.
+- Recovery plan.
+
+Create PRODUCTION_READINESS.md.
+
+If any critical requirement is incomplete, mark:
+
+**BLOCKED — NOT READY FOR PRODUCTION**
+
+Never declare production readiness based on a successful frontend preview.
+
+# 20. TESTING AND ACCEPTANCE CRITERIA
+
+For every phase:
+- Test all routes.
+- Test all primary workflows.
+- Test role permissions.
+- Test tenant isolation.
+- Test error states.
+- Test responsive layouts.
+- Test data accuracy.
+- Test integration failure handling.
+
+For Safe Preview Mode specifically, verify:
+1. Every Gym Admin sidebar item opens a complete page.
+2. No module is blank.
+3. Tables contain realistic demo records.
+4. Search works.
+5. Filters work.
+6. Detail pages open.
+7. Charts render.
+8. Tabs and navigation work.
+9. Preview restrictions are visible and understandable.
+10. No production data is modified.
+11. No real payment or notification is sent.
+12. Super Admin can safely return from preview.
+
+# 21. PHASE 0 DELIVERABLES
+
+Before starting major feature development, inspect the existing codebase.
+
+Provide:
+- Existing project assessment.
+- Architecture proposal.
+- Route map.
+- Module map.
+- Database schema proposal.
+- Authentication design.
+- Tenant isolation strategy.
+- Design system.
+- Preview Mode strategy.
+- BUILD_STATUS.md.
+- TEST_RESULTS.md.
+- Phase 0 acceptance checklist.
+
+Identify existing components and reuse them where appropriate.
+
+Do not unnecessarily rebuild working code.
+
+If any requirement is blocked by missing credentials, external access or hardware, document it honestly.
+
+# 22. FINAL OPERATING INSTRUCTION
+
+You are building a commercial SaaS product for Akaal Innovations, not a disposable prototype.
+
+Prioritize a complete and inspectable product experience.
+
+The first visible experience must let the product owner explore the Gym Admin Portal in Safe Preview Mode, with every module populated by realistic, isolated demo data.
+
+Never confuse a disabled production action with an incomplete interface.
+
+Do not stop after creating a dashboard or sidebar.
+
+Do not silently skip modules.
+
+Do not claim features are functional unless they have been implemented and tested.
+
+Work phase by phase, document progress, report limitations honestly and wait for approval at mandatory phase gates.
+
+**Final product identity: GymOS by Akaal Innovations — The Operating System for Modern Gyms.**
