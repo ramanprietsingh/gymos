@@ -72,7 +72,7 @@ export const TRANSLATIONS: Record<
     previewBannerDetail:
       'Interactive demo CRUD enabled locally. Real customer data, payments, WhatsApp & biometrics are untouched.',
     returnToSuperAdmin: 'Return to Super Admin Portal',
-    switchToGymAdminView: 'Switch to Gym Admin View',
+    switchToGymAdminView: 'Open Demo Sandbox',
     accessDeniedTitle: 'Access Denied (403)',
     accessDeniedDesc:
       'Your verified account role does not permit access to this portal or tenant resource.',
@@ -132,7 +132,7 @@ export const TRANSLATIONS: Record<
     previewBannerDetail:
       'लोकल डेमो CRUD सक्रिय है। वास्तविक ग्राहक डेटा, भुगतान, WhatsApp और बायोमेट्रिक पूरी तरह सुरक्षित हैं।',
     returnToSuperAdmin: 'सुपर एडमिन पोर्टल पर लौटें',
-    switchToGymAdminView: 'जिम एडमिन व्यू देखें',
+    switchToGymAdminView: 'डेमो सैंडबॉक्स खोलें',
     accessDeniedTitle: 'पहुँच अस्वीकृत (403)',
     accessDeniedDesc:
       'आपकी सत्यापित भूमिका इस पोर्टल या संसाधन तक पहुँच की अनुमति नहीं देती है।',

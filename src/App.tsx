@@ -7,13 +7,56 @@ import { AccessDeniedView } from './components/AccessDeniedView.tsx';
 import { PageNotFoundView } from './components/PageNotFoundView.tsx';
 import { GymAdminPortal } from './components/portals/GymAdminPortal.tsx';
 
+const CHUNK_RELOAD_KEY = 'gymos_chunk_reload_once';
+
+function lazyWithRetry<T extends React.ComponentType<any>>(
+  importer: () => Promise<{ default: T }>
+) {
+  return lazy(async () => {
+    try {
+      const mod = await importer();
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.removeItem(CHUNK_RELOAD_KEY);
+      }
+      return mod;
+    } catch (firstErr) {
+      // Transient retry (handles brief dev-server restarts or dropped mobile connections)
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      try {
+        const mod = await importer();
+        if (typeof window !== 'undefined') {
+          window.sessionStorage.removeItem(CHUNK_RELOAD_KEY);
+        }
+        return mod;
+      } catch (secondErr) {
+        const msg = secondErr instanceof Error ? secondErr.message : String(secondErr);
+        const isChunkError =
+          /Failed to fetch dynamically imported module|Importing a module script failed|ChunkLoadError|Loading chunk/i.test(
+            msg
+          );
+        if (
+          isChunkError &&
+          typeof window !== 'undefined' &&
+          window.sessionStorage.getItem(CHUNK_RELOAD_KEY) !== '1'
+        ) {
+          window.sessionStorage.setItem(CHUNK_RELOAD_KEY, '1');
+          window.location.reload();
+          // Keep Suspense pending while browser reloads
+          return new Promise<{ default: T }>(() => {});
+        }
+        throw firstErr instanceof Error ? secondErr : firstErr;
+      }
+    }
+  });
+}
+
 // Code-split Super Admin views so end-user bundles on '/' never load admin console UI
-const SuperAdminPortal = lazy(() =>
+const SuperAdminPortal = lazyWithRetry(() =>
   import('./components/portals/SuperAdminPortal.tsx').then((m) => ({
     default: m.SuperAdminPortal,
   }))
 );
-const SuperAdminLoginView = lazy(() =>
+const SuperAdminLoginView = lazyWithRetry(() =>
   import('./components/SuperAdminLoginView.tsx').then((m) => ({
     default: m.SuperAdminLoginView,
   }))
@@ -169,7 +212,7 @@ function GymOSRouter() {
         />
       );
     }
-    if ((route.path === '/admin' && route.preview) || route.path === '/') {
+    if (route.path === '/admin' && route.preview) {
       return (
         <GymAdminPortal
           isPreviewMode={true}

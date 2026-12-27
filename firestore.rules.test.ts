@@ -41,6 +41,12 @@ describe('Firestore Security Rules & Blueprint Static Security Audit (Dirty Doze
       'match /attendance_events/{eventId}',
       'match /payments/{paymentId}',
       'match /audit_logs/{logId}',
+      'match /invoices/{invoiceId}',
+      'match /expenses/{expenseId}',
+      'match /staff/{staffId}',
+      'match /classes/{classId}',
+      'match /equipment/{equipmentId}',
+      'match /automations/{automationId}',
     ];
 
     expect(Object.keys(blueprint.firestore).length).toBe(collectionMatchers.length);

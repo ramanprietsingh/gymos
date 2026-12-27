@@ -365,6 +365,121 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "organizationId", "actorUid", "action", "targetType", "targetId", "createdAt"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Tenant gym customer invoice scoped strictly by organizationId and branchId.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "organizationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "branchId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "invoiceNumber": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "planName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "amountInr": { "type": "number" },
+        "paidInr": { "type": "number" },
+        "dueInr": { "type": "number" },
+        "status": { "type": "string", "enum": ["PAID", "PARTIAL", "PENDING", "REFUNDED"] },
+        "dueDate": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "branchId", "memberId", "memberName", "invoiceNumber", "amountInr", "paidInr", "dueInr", "status", "dueDate", "createdAt", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Tenant gym operational expense scoped by organizationId and branchId.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "organizationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "branchId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "amountInr": { "type": "number" },
+        "paymentMode": { "type": "string", "enum": ["CASH", "UPI", "CARD", "BANK_TRANSFER"] },
+        "vendor": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "expenseDate": { "type": "string", "format": "date-time" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "branchId", "title", "category", "amountInr", "paymentMode", "expenseDate", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Gym staff and trainer roster record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "organizationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "branchId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "role": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 20 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "salaryInr": { "type": "number" },
+        "isTrainer": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "branchId", "fullName", "role", "phone", "salaryInr", "isTrainer", "status", "createdAt", "updatedAt"]
+    },
+    "GymClass": {
+      "title": "GymClass",
+      "description": "Group fitness class schedule item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "organizationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "branchId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "instructorName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "scheduleText": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "capacity": { "type": "integer" },
+        "status": { "type": "string", "enum": ["ACTIVE", "CANCELLED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "branchId", "title", "instructorName", "scheduleText", "capacity", "status", "createdAt", "updatedAt"]
+    },
+    "EquipmentItem": {
+      "title": "EquipmentItem",
+      "description": "Gym equipment inventory and maintenance status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "organizationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "branchId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "quantity": { "type": "integer" },
+        "condition": { "type": "string", "enum": ["GOOD", "NEEDS_SERVICE", "OUT_OF_ORDER"] },
+        "purchaseCostInr": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "branchId", "name", "category", "quantity", "condition", "purchaseCostInr", "createdAt", "updatedAt"]
+    },
+    "AutomationRule": {
+      "title": "AutomationRule",
+      "description": "Organization messaging automation toggle and message template.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "organizationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "key": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-z0-9_]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "channel": { "type": "string", "enum": ["WHATSAPP", "EMAIL", "SMS"] },
+        "triggerLabel": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "enabled": { "type": "boolean" },
+        "templateText": { "type": "string", "minLength": 2, "maxLength": 1000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "key", "name", "channel", "triggerLabel", "enabled", "templateText", "updatedAt"]
     }
   },
   "firestore": {
@@ -451,6 +566,30 @@
     "/organizations/{orgId}/audit_logs/{logId}": {
       "schema": { "$ref": "#/entities/OrgAuditLog" },
       "description": "Immutable organization audit logs."
+    },
+    "/organizations/{orgId}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "Branch-scoped gym customer invoices."
+    },
+    "/organizations/{orgId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Branch-scoped gym operational expenses."
+    },
+    "/organizations/{orgId}/staff/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Branch-scoped staff and trainer roster."
+    },
+    "/organizations/{orgId}/classes/{classId}": {
+      "schema": { "$ref": "#/entities/GymClass" },
+      "description": "Branch-scoped fitness classes."
+    },
+    "/organizations/{orgId}/equipment/{equipmentId}": {
+      "schema": { "$ref": "#/entities/EquipmentItem" },
+      "description": "Branch-scoped equipment inventory."
+    },
+    "/organizations/{orgId}/automations/{automationId}": {
+      "schema": { "$ref": "#/entities/AutomationRule" },
+      "description": "Organization messaging automation rules."
     }
   }
 }

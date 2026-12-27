@@ -427,6 +427,109 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function isValidInvoice(data, orgId, docId) {
+      return data.keys().hasAll(['id', 'organizationId', 'branchId', 'memberId', 'memberName', 'invoiceNumber', 'amountInr', 'paidInr', 'dueInr', 'status', 'dueDate', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'organizationId', 'branchId', 'memberId', 'memberName', 'invoiceNumber', 'planName', 'amountInr', 'paidInr', 'dueInr', 'status', 'dueDate', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.id == docId &&
+        data.organizationId == orgId &&
+        isValidId(data.branchId) &&
+        isValidId(data.memberId) &&
+        isValidString(data.memberName, 2, 120) &&
+        isValidString(data.invoiceNumber, 2, 40) &&
+        (!('planName' in data) || isValidString(data.planName, 1, 120)) &&
+        data.amountInr is number && data.amountInr >= 0 &&
+        data.paidInr is number && data.paidInr >= 0 &&
+        data.dueInr is number && data.dueInr >= 0 &&
+        data.status in ['PAID', 'PARTIAL', 'PENDING', 'REFUNDED'] &&
+        data.dueDate is timestamp &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidExpense(data, orgId, docId) {
+      return data.keys().hasAll(['id', 'organizationId', 'branchId', 'title', 'category', 'amountInr', 'paymentMode', 'expenseDate', 'createdByUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'organizationId', 'branchId', 'title', 'category', 'amountInr', 'paymentMode', 'vendor', 'expenseDate', 'createdByUid', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.id == docId &&
+        data.organizationId == orgId &&
+        isValidId(data.branchId) &&
+        isValidString(data.title, 2, 120) &&
+        isValidString(data.category, 2, 60) &&
+        data.amountInr is number && data.amountInr >= 0 &&
+        data.paymentMode in ['CASH', 'UPI', 'CARD', 'BANK_TRANSFER'] &&
+        (!('vendor' in data) || isValidString(data.vendor, 1, 120)) &&
+        data.expenseDate is timestamp &&
+        isValidId(data.createdByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStaffMember(data, orgId, docId) {
+      return data.keys().hasAll(['id', 'organizationId', 'branchId', 'fullName', 'role', 'phone', 'salaryInr', 'isTrainer', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'organizationId', 'branchId', 'fullName', 'role', 'phone', 'email', 'salaryInr', 'isTrainer', 'status', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.id == docId &&
+        data.organizationId == orgId &&
+        isValidId(data.branchId) &&
+        isValidString(data.fullName, 2, 120) &&
+        isValidString(data.role, 2, 80) &&
+        isValidString(data.phone, 6, 20) &&
+        (!('email' in data) || isValidEmail(data.email)) &&
+        data.salaryInr is number && data.salaryInr >= 0 &&
+        data.isTrainer is bool &&
+        data.status in ['ACTIVE', 'INACTIVE'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGymClass(data, orgId, docId) {
+      return data.keys().hasAll(['id', 'organizationId', 'branchId', 'title', 'instructorName', 'scheduleText', 'capacity', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'organizationId', 'branchId', 'title', 'instructorName', 'scheduleText', 'capacity', 'status', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.id == docId &&
+        data.organizationId == orgId &&
+        isValidId(data.branchId) &&
+        isValidString(data.title, 2, 120) &&
+        isValidString(data.instructorName, 2, 100) &&
+        isValidString(data.scheduleText, 2, 120) &&
+        data.capacity is int && data.capacity >= 1 && data.capacity <= 500 &&
+        data.status in ['ACTIVE', 'CANCELLED'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEquipmentItem(data, orgId, docId) {
+      return data.keys().hasAll(['id', 'organizationId', 'branchId', 'name', 'category', 'quantity', 'condition', 'purchaseCostInr', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'organizationId', 'branchId', 'name', 'category', 'quantity', 'condition', 'purchaseCostInr', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.id == docId &&
+        data.organizationId == orgId &&
+        isValidId(data.branchId) &&
+        isValidString(data.name, 2, 120) &&
+        isValidString(data.category, 2, 60) &&
+        data.quantity is int && data.quantity >= 1 && data.quantity <= 10000 &&
+        data.condition in ['GOOD', 'NEEDS_SERVICE', 'OUT_OF_ORDER'] &&
+        data.purchaseCostInr is number && data.purchaseCostInr >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAutomationRule(data, orgId, docId) {
+      return data.keys().hasAll(['id', 'organizationId', 'key', 'name', 'channel', 'triggerLabel', 'enabled', 'templateText', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'organizationId', 'key', 'name', 'channel', 'triggerLabel', 'enabled', 'templateText', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.id == docId &&
+        data.organizationId == orgId &&
+        isValidString(data.key, 2, 80) && data.key.matches('^[a-z0-9_]+$') &&
+        isValidString(data.name, 2, 120) &&
+        data.channel in ['WHATSAPP', 'EMAIL', 'SMS'] &&
+        isValidString(data.triggerLabel, 2, 120) &&
+        data.enabled is bool &&
+        isValidString(data.templateText, 2, 1000) &&
+        data.updatedAt is timestamp;
+    }
+
     // =========================================================================
     // PLATFORM COLLECTIONS (SUPER ADMIN PORTAL)
     // =========================================================================
@@ -717,7 +820,7 @@ service cloud.firestore {
           incoming().createdAt == existing().createdAt &&
           incoming().updatedAt == request.time &&
           incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'source', 'stage', 'updatedAt']);
-        allow delete: if false;
+        allow delete: if isValidId(orgId) && isValidId(leadId) && isOrgOwnerAdmin(orgId);
       }
 
       match /attendance_events/{eventId} {
@@ -774,6 +877,154 @@ service cloud.firestore {
           incoming().actorUid == request.auth.uid &&
           incoming().createdAt == request.time;
         allow update, delete: if false;
+      }
+
+      match /invoices/{invoiceId} {
+        allow get: if isValidId(orgId) && isValidId(invoiceId) && hasBranchAccess(orgId, existing().branchId);
+        allow list: if isValidId(orgId) && isActiveOrgAdmin(orgId) &&
+          existing().organizationId == orgId &&
+          hasBranchAccess(orgId, existing().branchId);
+        allow create: if isValidId(orgId) &&
+          isValidId(invoiceId) &&
+          isValidInvoice(incoming(), orgId, invoiceId) &&
+          hasBranchAccess(orgId, incoming().branchId) &&
+          exists(/databases/$(database)/documents/organizations/$(orgId)/branches/$(incoming().branchId)) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(orgId) &&
+          isValidId(invoiceId) &&
+          isValidInvoice(incoming(), orgId, invoiceId) &&
+          hasBranchAccess(orgId, existing().branchId) &&
+          (existing().status != 'REFUNDED' || isOrgOwnerAdmin(orgId)) &&
+          incoming().id == existing().id &&
+          incoming().organizationId == existing().organizationId &&
+          incoming().branchId == existing().branchId &&
+          incoming().memberId == existing().memberId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['paidInr', 'dueInr', 'status', 'dueDate', 'planName', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /expenses/{expenseId} {
+        allow get: if isValidId(orgId) && isValidId(expenseId) && hasBranchAccess(orgId, existing().branchId);
+        allow list: if isValidId(orgId) && isActiveOrgAdmin(orgId) &&
+          existing().organizationId == orgId &&
+          hasBranchAccess(orgId, existing().branchId);
+        allow create: if isValidId(orgId) &&
+          isValidId(expenseId) &&
+          isValidExpense(incoming(), orgId, expenseId) &&
+          hasBranchAccess(orgId, incoming().branchId) &&
+          exists(/databases/$(database)/documents/organizations/$(orgId)/branches/$(incoming().branchId)) &&
+          incoming().createdByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(orgId) &&
+          isValidId(expenseId) &&
+          isValidExpense(incoming(), orgId, expenseId) &&
+          hasBranchAccess(orgId, existing().branchId) &&
+          incoming().id == existing().id &&
+          incoming().organizationId == existing().organizationId &&
+          incoming().branchId == existing().branchId &&
+          incoming().createdByUid == existing().createdByUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'amountInr', 'paymentMode', 'vendor', 'expenseDate', 'updatedAt']);
+        allow delete: if isValidId(orgId) && isValidId(expenseId) && isOrgOwnerAdmin(orgId);
+      }
+
+      match /staff/{staffId} {
+        allow get: if isValidId(orgId) && isValidId(staffId) && hasBranchAccess(orgId, existing().branchId);
+        allow list: if isValidId(orgId) && isActiveOrgAdmin(orgId) &&
+          existing().organizationId == orgId &&
+          hasBranchAccess(orgId, existing().branchId);
+        allow create: if isValidId(orgId) &&
+          isValidId(staffId) &&
+          isValidStaffMember(incoming(), orgId, staffId) &&
+          isOrgOwnerAdmin(orgId) &&
+          exists(/databases/$(database)/documents/organizations/$(orgId)/branches/$(incoming().branchId)) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(orgId) &&
+          isValidId(staffId) &&
+          isValidStaffMember(incoming(), orgId, staffId) &&
+          isOrgOwnerAdmin(orgId) &&
+          incoming().id == existing().id &&
+          incoming().organizationId == existing().organizationId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['branchId', 'fullName', 'role', 'phone', 'email', 'salaryInr', 'isTrainer', 'status', 'updatedAt']);
+        allow delete: if isValidId(orgId) && isValidId(staffId) && isOrgOwnerAdmin(orgId);
+      }
+
+      match /classes/{classId} {
+        allow get: if isValidId(orgId) && isValidId(classId) && hasBranchAccess(orgId, existing().branchId);
+        allow list: if isValidId(orgId) && isActiveOrgAdmin(orgId) &&
+          existing().organizationId == orgId &&
+          hasBranchAccess(orgId, existing().branchId);
+        allow create: if isValidId(orgId) &&
+          isValidId(classId) &&
+          isValidGymClass(incoming(), orgId, classId) &&
+          hasBranchAccess(orgId, incoming().branchId) &&
+          exists(/databases/$(database)/documents/organizations/$(orgId)/branches/$(incoming().branchId)) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(orgId) &&
+          isValidId(classId) &&
+          isValidGymClass(incoming(), orgId, classId) &&
+          hasBranchAccess(orgId, existing().branchId) &&
+          incoming().id == existing().id &&
+          incoming().organizationId == existing().organizationId &&
+          incoming().branchId == existing().branchId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'instructorName', 'scheduleText', 'capacity', 'status', 'updatedAt']);
+        allow delete: if isValidId(orgId) && isValidId(classId) && isOrgOwnerAdmin(orgId);
+      }
+
+      match /equipment/{equipmentId} {
+        allow get: if isValidId(orgId) && isValidId(equipmentId) && hasBranchAccess(orgId, existing().branchId);
+        allow list: if isValidId(orgId) && isActiveOrgAdmin(orgId) &&
+          existing().organizationId == orgId &&
+          hasBranchAccess(orgId, existing().branchId);
+        allow create: if isValidId(orgId) &&
+          isValidId(equipmentId) &&
+          isValidEquipmentItem(incoming(), orgId, equipmentId) &&
+          hasBranchAccess(orgId, incoming().branchId) &&
+          exists(/databases/$(database)/documents/organizations/$(orgId)/branches/$(incoming().branchId)) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(orgId) &&
+          isValidId(equipmentId) &&
+          isValidEquipmentItem(incoming(), orgId, equipmentId) &&
+          hasBranchAccess(orgId, existing().branchId) &&
+          incoming().id == existing().id &&
+          incoming().organizationId == existing().organizationId &&
+          incoming().branchId == existing().branchId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'quantity', 'condition', 'purchaseCostInr', 'updatedAt']);
+        allow delete: if isValidId(orgId) && isValidId(equipmentId) && isOrgOwnerAdmin(orgId);
+      }
+
+      match /automations/{automationId} {
+        allow get: if isValidId(orgId) && isValidId(automationId) && isActiveOrgAdmin(orgId);
+        allow list: if isValidId(orgId) && isActiveOrgAdmin(orgId) && existing().organizationId == orgId;
+        allow create: if isValidId(orgId) &&
+          isValidId(automationId) &&
+          isValidAutomationRule(incoming(), orgId, automationId) &&
+          isOrgOwnerAdmin(orgId) &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(orgId) &&
+          isValidId(automationId) &&
+          isValidAutomationRule(incoming(), orgId, automationId) &&
+          isOrgOwnerAdmin(orgId) &&
+          incoming().id == existing().id &&
+          incoming().organizationId == existing().organizationId &&
+          incoming().key == existing().key &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'channel', 'triggerLabel', 'enabled', 'templateText', 'updatedAt']);
+        allow delete: if false;
       }
     }
 

@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { collection, getDocs, limit, query, where } from 'firebase/firestore';
 import {
   ArrowLeft,
   BarChart3,
@@ -12,13 +11,15 @@ import {
   Dumbbell,
   FileSpreadsheet,
   LayoutDashboard,
-  Lock,
+  Loader2,
   LogIn,
   LogOut,
   Menu,
   Receipt,
+  RefreshCw,
   RotateCcw,
   Settings,
+  Upload,
   UserCheck,
   UserPlus,
   Users,
@@ -27,10 +28,12 @@ import {
 import { useAuth } from '../../context/AuthContext.tsx';
 import { DemoSandboxProvider, useDemoSandbox } from '../../context/DemoSandboxContext.tsx';
 import { TRANSLATIONS } from '../../i18n/translations.ts';
-import { db } from '../../lib/firebase.ts';
-import { handleFirestoreError, OperationType } from '../../lib/firestoreErrors.ts';
 import type { DemoBranchId } from '../../data/previewDemoData.ts';
-import type { BranchRecord } from '../../types/gymos.ts';
+import type { GymWorkspaceSnapshot } from '../../types/gymos.ts';
+import {
+  fetchGymWorkspaceSnapshot,
+  type BulkImportCollection,
+} from '../../services/gymAdminService.ts';
 import { BrandFooter } from '../LegalModal.tsx';
 import { PreviewDashboard } from './preview/PreviewDashboard.tsx';
 import { PreviewMembers } from './preview/PreviewMembers.tsx';
@@ -45,6 +48,18 @@ import {
   PreviewReports,
   PreviewSettings,
 } from './preview/PreviewReportsBranchesAutoSettings.tsx';
+import { ExcelImportModal } from './live/ExcelImportModal.tsx';
+import { LiveDashboard } from './live/LiveDashboard.tsx';
+import { LiveMembersTab, LiveMembershipsTab } from './live/LiveMembersAndPlans.tsx';
+import { LiveAttendanceTab, LiveLeadsTab } from './live/LiveLeadsAndAttendance.tsx';
+import { LiveBillingTab, LiveExpensesTab } from './live/LiveBillingAndExpenses.tsx';
+import { LiveClassesTab, LiveEquipmentTab, LiveStaffTab } from './live/LiveOperations.tsx';
+import {
+  LiveAutomationsTab,
+  LiveBranchesTab,
+  LiveReportsTab,
+  LiveSettingsTab,
+} from './live/LiveReportsBranchesSettings.tsx';
 
 export type GymAdminSection =
   | 'dashboard'
@@ -457,61 +472,82 @@ export function GymAdminPortal({
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   // Real authenticated tenant state (only used when isPreviewMode === false)
+  const EMPTY_SNAPSHOT: GymWorkspaceSnapshot = {
+    branches: [],
+    members: [],
+    plans: [],
+    memberships: [],
+    leads: [],
+    attendance: [],
+    invoices: [],
+    payments: [],
+    expenses: [],
+    staff: [],
+    classes: [],
+    equipment: [],
+    automations: [],
+  };
+
   const [loadingReal, setLoadingReal] = useState(!isPreviewMode);
+  const [refreshingReal, setRefreshingReal] = useState(false);
   const [realError, setRealError] = useState<string | null>(null);
-  const [realBranches, setRealBranches] = useState<BranchRecord[]>([]);
+  const [realWarnings, setRealWarnings] = useState<string[]>([]);
+  const [realNotice, setRealNotice] = useState<string | null>(null);
+  const [realSnapshot, setRealSnapshot] = useState<GymWorkspaceSnapshot>(EMPTY_SNAPSHOT);
+  const [liveBranchFilter, setLiveBranchFilter] = useState<string>('ALL');
+  const [importModalEntity, setImportModalEntity] = useState<BulkImportCollection | null>(null);
 
-  const loadRealTenantWorkspace = useCallback(async () => {
-    if (isPreviewMode) return;
-    setLoadingReal(true);
-    setRealError(null);
-    try {
-      const orgId = trustedUser?.organizationId;
-      if (!orgId) {
-        throw new Error('No authorized gym organization associated with this account.');
+  const showNotice = useCallback((msg: string) => {
+    setRealNotice(msg);
+  }, []);
+
+  useEffect(() => {
+    if (!realNotice) return;
+    const timer = window.setTimeout(() => setRealNotice(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [realNotice]);
+
+  const loadRealTenantWorkspace = useCallback(
+    async (silent = false) => {
+      if (isPreviewMode) return;
+      if (silent) {
+        setRefreshingReal(true);
+      } else {
+        setLoadingReal(true);
       }
-      const path = `organizations/${orgId}/branches`;
+      setRealError(null);
       try {
-        const isRestrictedManager =
-          trustedUser?.orgRole !== 'GYM_ADMIN' && trustedUser?.branchScope === 'RESTRICTED';
-
-        if (isRestrictedManager) {
-          const allowedIds = (trustedUser?.authorizedBranchIds ?? []).slice(0, 30);
-          if (allowedIds.length === 0) {
-            setRealBranches([]);
-            return;
-          }
-          const restrictedQ = query(
-            collection(db, 'organizations', orgId, 'branches'),
-            where('organizationId', '==', orgId),
-            where('id', 'in', allowedIds),
-            limit(30)
-          );
-          const snap = await getDocs(restrictedQ);
-          setRealBranches(snap.docs.map((d) => d.data() as BranchRecord));
-          return;
+        const orgId = trustedUser?.organizationId;
+        if (!orgId) {
+          throw new Error('No authorized gym organization associated with this account.');
         }
-
-        const q = query(
-          collection(db, 'organizations', orgId, 'branches'),
-          where('organizationId', '==', orgId),
-          limit(50)
-        );
-        const snap = await getDocs(q);
-        setRealBranches(snap.docs.map((d) => d.data() as BranchRecord));
-      } catch (fsErr) {
-        handleFirestoreError(fsErr, OperationType.LIST, path);
+        const { snapshot, warnings } = await fetchGymWorkspaceSnapshot({
+          organizationId: orgId,
+          orgRole: trustedUser?.orgRole,
+          branchScope: trustedUser?.branchScope,
+          authorizedBranchIds: trustedUser?.authorizedBranchIds ?? [],
+        });
+        setRealSnapshot(snapshot);
+        setRealWarnings(warnings);
+      } catch (err) {
+        setRealError(err instanceof Error ? err.message : 'Unable to load gym workspace.');
+      } finally {
+        setLoadingReal(false);
+        setRefreshingReal(false);
       }
-    } catch (err) {
-      setRealError(err instanceof Error ? err.message : 'Unable to load gym workspace.');
-    } finally {
-      setLoadingReal(false);
-    }
-  }, [isPreviewMode, trustedUser?.organizationId, trustedUser?.orgRole, trustedUser?.branchScope, trustedUser?.authorizedBranchIds]);
+    },
+    [
+      isPreviewMode,
+      trustedUser?.organizationId,
+      trustedUser?.orgRole,
+      trustedUser?.branchScope,
+      trustedUser?.authorizedBranchIds,
+    ]
+  );
 
   useEffect(() => {
     if (!isPreviewMode) {
-      void loadRealTenantWorkspace();
+      void loadRealTenantWorkspace(false);
     }
   }, [isPreviewMode, loadRealTenantWorkspace]);
 
@@ -673,92 +709,288 @@ export function GymAdminPortal({
               </div>
             </div>
 
-            <div className="hidden sm:flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+            <div className="flex items-center gap-2 shrink-0">
+              {realSnapshot.branches.length > 0 && (
+                <select
+                  aria-label="Filter by branch"
+                  value={liveBranchFilter}
+                  onChange={(e) => setLiveBranchFilter(e.target.value)}
+                  className="hidden md:block h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700"
+                >
+                  <option value="ALL">All Branches ({realSnapshot.branches.length})</option>
+                  {realSnapshot.branches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+
               <button
                 type="button"
-                onClick={() => setLocale('en')}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md cursor-pointer ${
-                  locale === 'en' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-                }`}
+                onClick={() => setImportModalEntity('members')}
+                className="h-9 px-3 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
-                EN
+                <Upload className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Import Excel / CSV</span>
+                <span className="sm:hidden">Import</span>
               </button>
+
               <button
                 type="button"
-                onClick={() => setLocale('hi')}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md cursor-pointer ${
-                  locale === 'hi' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-                }`}
+                onClick={() => void loadRealTenantWorkspace(true)}
+                disabled={refreshingReal || loadingReal}
+                title="Refresh live data"
+                className="h-9 w-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center cursor-pointer disabled:opacity-50"
+                aria-label="Refresh workspace"
               >
-                हिं
+                <RefreshCw className={`w-4 h-4 ${refreshingReal ? 'animate-spin' : ''}`} />
               </button>
+
+              <div className="hidden sm:flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+                <button
+                  type="button"
+                  onClick={() => setLocale('en')}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md cursor-pointer ${
+                    locale === 'en' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLocale('hi')}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md cursor-pointer ${
+                    locale === 'hi' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                  }`}
+                >
+                  हिं
+                </button>
+              </div>
             </div>
           </header>
 
           <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-            <div className="space-y-6">
+            <div className="space-y-5">
+              {realNotice && (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-800 flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    {realNotice}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setRealNotice(null)}
+                    className="p-1 text-emerald-700 hover:bg-emerald-100 rounded cursor-pointer"
+                    aria-label="Dismiss notification"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
               {realError && (
                 <div role="alert" className="p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-800">
                   {realError}
                 </div>
               )}
 
-              <div className="bg-white border border-slate-200 rounded-xl p-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
-                  <div>
-                    <h2 className="font-display text-base font-semibold text-slate-900">
-                      {activeNavLabel} — Authenticated Tenant Workspace
-                    </h2>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Organization ID: <span className="font-mono">{trustedUser?.organizationId}</span> · Role:{' '}
-                      <span className="font-mono">{trustedUser?.orgRole}</span> · Branch Scope:{' '}
-                      <span className="font-mono">{trustedUser?.branchScope}</span>
-                    </p>
-                  </div>
+              {realWarnings.length > 0 && !loadingReal && (
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+                  {realWarnings[0]}
                 </div>
+              )}
 
-                {loadingReal ? (
-                  <div className="p-4 text-xs text-slate-500">Loading organization branches...</div>
-                ) : realBranches.length === 0 ? (
-                  <div className="p-5 rounded-lg bg-slate-50 border border-slate-200 text-sm text-slate-600">
-                    Your tenant workspace is active and isolated under Phase 0 security rules. Phase 1 operational CRUD workflows unlock upon Phase 0 approval.
-                  </div>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-sm">
-                      <thead>
-                        <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-500">
-                          <th className="py-3 px-4">Branch Name</th>
-                          <th className="py-3 px-4">Code</th>
-                          <th className="py-3 px-4">City</th>
-                          <th className="py-3 px-4">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {realBranches.map((b) => (
-                          <tr key={b.id}>
-                            <td className="py-3 px-4 font-medium text-slate-900">{b.name}</td>
-                            <td className="py-3 px-4 font-mono text-xs text-slate-600">{b.code}</td>
-                            <td className="py-3 px-4 text-slate-600">{b.city}</td>
-                            <td className="py-3 px-4 font-mono text-xs text-emerald-700">{b.status}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-
-                <div className="mt-4 pt-4 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-500">
-                  <Lock className="w-3.5 h-3.5" />
-                  <span>Live tenant mutations unlock in Phase 1 after Phase 0 sign-off.</span>
+              {loadingReal ? (
+                <div className="bg-white border border-slate-200 rounded-xl p-12 flex flex-col items-center justify-center gap-2 text-sm text-slate-500">
+                  <Loader2 className="w-5 h-5 animate-spin text-blue-700" />
+                  <span>Loading your live gym workspace...</span>
                 </div>
-              </div>
+              ) : trustedUser?.organizationId ? (
+                (() => {
+                  const orgId = trustedUser.organizationId;
+                  const uid = trustedUser.uid;
+                  const isOrgOwner = trustedUser.orgRole === 'GYM_ADMIN';
+                  const refresh = () => loadRealTenantWorkspace(true);
+
+                  switch (activeSection) {
+                    case 'dashboard':
+                      return (
+                        <LiveDashboard
+                          snapshot={realSnapshot}
+                          branchFilter={liveBranchFilter}
+                          onNavigate={(sec) => setActiveSection(sec as GymAdminSection)}
+                          onOpenImport={(entity) => setImportModalEntity(entity)}
+                        />
+                      );
+                    case 'members':
+                      return (
+                        <LiveMembersTab
+                          organizationId={orgId}
+                          uid={uid}
+                          isOrgOwner={isOrgOwner}
+                          snapshot={realSnapshot}
+                          branchFilter={liveBranchFilter}
+                          onRefresh={refresh}
+                          onNotify={showNotice}
+                          onOpenImport={(entity) => setImportModalEntity(entity)}
+                        />
+                      );
+                    case 'memberships':
+                      return (
+                        <LiveMembershipsTab
+                          organizationId={orgId}
+                          isOrgOwner={isOrgOwner}
+                          snapshot={realSnapshot}
+                          branchFilter={liveBranchFilter}
+                          onRefresh={refresh}
+                          onNotify={showNotice}
+                          onOpenImport={(entity) => setImportModalEntity(entity)}
+                        />
+                      );
+                    case 'leads':
+                      return (
+                        <LiveLeadsTab
+                          organizationId={orgId}
+                          uid={uid}
+                          isOrgOwner={isOrgOwner}
+                          snapshot={realSnapshot}
+                          branchFilter={liveBranchFilter}
+                          onRefresh={refresh}
+                          onNotify={showNotice}
+                          onOpenImport={(entity) => setImportModalEntity(entity)}
+                        />
+                      );
+                    case 'attendance':
+                      return (
+                        <LiveAttendanceTab
+                          organizationId={orgId}
+                          snapshot={realSnapshot}
+                          branchFilter={liveBranchFilter}
+                          onRefresh={refresh}
+                          onNotify={showNotice}
+                        />
+                      );
+                    case 'billing':
+                      return (
+                        <LiveBillingTab
+                          organizationId={orgId}
+                          snapshot={realSnapshot}
+                          branchFilter={liveBranchFilter}
+                          onRefresh={refresh}
+                          onNotify={showNotice}
+                        />
+                      );
+                    case 'expenses':
+                      return (
+                        <LiveExpensesTab
+                          organizationId={orgId}
+                          uid={uid}
+                          isOrgOwner={isOrgOwner}
+                          snapshot={realSnapshot}
+                          branchFilter={liveBranchFilter}
+                          onRefresh={refresh}
+                          onNotify={showNotice}
+                          onOpenImport={(entity) => setImportModalEntity(entity)}
+                        />
+                      );
+                    case 'staff':
+                      return (
+                        <LiveStaffTab
+                          organizationId={orgId}
+                          isOrgOwner={isOrgOwner}
+                          snapshot={realSnapshot}
+                          branchFilter={liveBranchFilter}
+                          onRefresh={refresh}
+                          onNotify={showNotice}
+                          onOpenImport={(entity) => setImportModalEntity(entity)}
+                        />
+                      );
+                    case 'classes':
+                      return (
+                        <LiveClassesTab
+                          organizationId={orgId}
+                          isOrgOwner={isOrgOwner}
+                          snapshot={realSnapshot}
+                          branchFilter={liveBranchFilter}
+                          onRefresh={refresh}
+                          onNotify={showNotice}
+                        />
+                      );
+                    case 'equipment':
+                      return (
+                        <LiveEquipmentTab
+                          organizationId={orgId}
+                          isOrgOwner={isOrgOwner}
+                          snapshot={realSnapshot}
+                          branchFilter={liveBranchFilter}
+                          onRefresh={refresh}
+                          onNotify={showNotice}
+                          onOpenImport={(entity) => setImportModalEntity(entity)}
+                        />
+                      );
+                    case 'reports':
+                      return (
+                        <LiveReportsTab
+                          snapshot={realSnapshot}
+                          branchFilter={liveBranchFilter}
+                        />
+                      );
+                    case 'branches':
+                      return (
+                        <LiveBranchesTab
+                          organizationId={orgId}
+                          isOrgOwner={isOrgOwner}
+                          snapshot={realSnapshot}
+                          onRefresh={refresh}
+                          onNotify={showNotice}
+                        />
+                      );
+                    case 'automations':
+                      return (
+                        <LiveAutomationsTab
+                          organizationId={orgId}
+                          isOrgOwner={isOrgOwner}
+                          snapshot={realSnapshot}
+                          onRefresh={refresh}
+                          onNotify={showNotice}
+                        />
+                      );
+                    case 'settings':
+                      return (
+                        <LiveSettingsTab
+                          organizationId={orgId}
+                          isOrgOwner={isOrgOwner}
+                          snapshot={realSnapshot}
+                          onRefresh={refresh}
+                          onNotify={showNotice}
+                        />
+                      );
+                  }
+                })()
+              ) : null}
             </div>
           </main>
 
           <BrandFooter />
         </div>
       </div>
+
+      {importModalEntity && trustedUser?.organizationId && (
+        <ExcelImportModal
+          organizationId={trustedUser.organizationId}
+          createdByUid={trustedUser.uid}
+          branches={realSnapshot.branches}
+          existingMembers={realSnapshot.members}
+          existingLeads={realSnapshot.leads}
+          initialEntity={importModalEntity}
+          onClose={() => setImportModalEntity(null)}
+          onImported={async (summary) => {
+            showNotice(summary);
+            await loadRealTenantWorkspace(true);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -17,6 +17,14 @@ export class ErrorBoundary extends React.Component<
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     let displayMessage = error.message || 'An unexpected error occurred.';
+    if (
+      /Failed to fetch dynamically imported module|Importing a module script failed|ChunkLoadError|Loading chunk/i.test(
+        displayMessage
+      )
+    ) {
+      displayMessage =
+        'A newer version of GymOS is available or the connection was briefly interrupted while loading this screen. Click Reload Application to continue.';
+    }
     try {
       const parsed = JSON.parse(displayMessage) as { error?: string; operationType?: string; path?: string };
       if (parsed && typeof parsed.error === 'string') {
@@ -48,7 +56,12 @@ export class ErrorBoundary extends React.Component<
             </p>
             <button
               type="button"
-              onClick={() => window.location.reload()}
+              onClick={() => {
+                if (typeof window !== 'undefined') {
+                  window.sessionStorage.removeItem('gymos_chunk_reload_once');
+                }
+                window.location.reload();
+              }}
               className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
