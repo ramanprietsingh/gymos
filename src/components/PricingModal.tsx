@@ -66,7 +66,7 @@ const PRICING_TIERS: GymPricingTier[] = [
 interface PricingModalProps {
   open: boolean;
   onClose: () => void;
-  onSelectRegister: (planName: string) => void;
+  onSelectRegister: (planName: string, planId: string) => void;
   onExplorePreview?: () => void;
 }
 
@@ -106,7 +106,7 @@ export function PricingModal({
                 GymOS Subscription Plans
               </h2>
               <p className="text-xs text-slate-500">
-                14-day free Trial workspace · Transparent GST-ready pricing by Akaal Innovations
+                Choose your plan · Workspace is activated after owner verification
               </p>
             </div>
           </div>
@@ -190,7 +190,7 @@ export function PricingModal({
                 <button
                   type="button"
                   onClick={() => {
-                    onSelectRegister(tier.name);
+                    onSelectRegister(tier.name, tier.id);
                     onClose();
                   }}
                   className={`w-full h-10 px-4 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
@@ -199,7 +199,7 @@ export function PricingModal({
                       : 'bg-slate-900 hover:bg-slate-800 text-white'
                   }`}
                 >
-                  <span>Start 14-Day Trial</span>
+                  <span>Select Plan & Request Access</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>

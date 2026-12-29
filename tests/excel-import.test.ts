@@ -46,7 +46,8 @@ describe('Excel / CSV Bulk Import Utilities', () => {
 
   it('normalizes phone numbers, currency strings, and dates', () => {
     expect(normalizePhone(9876543210)).toBe('9876543210');
-    expect(normalizePhone('+91 98765-43210')).toBe('+919876543210');
+    expect(normalizePhone('+91 98765-43210')).toBe('9876543210');
+    expect(normalizePhone('98129999888888')).toBe('98129999888888');
     expect(parseNumberValue('₹ 4,500 INR')).toBe(4500);
     const d = parseExcelDate('15/08/2026');
     expect(d?.getFullYear()).toBe(2026);
@@ -54,11 +55,12 @@ describe('Excel / CSV Bulk Import Utilities', () => {
     expect(d?.getDate()).toBe(15);
   });
 
-  it('validates members, skips duplicates and bad rows, and resolves branch codes', () => {
+  it('validates members, skips duplicates and bad rows (including >10 digit phones), and resolves branch codes', () => {
     const rows = [
       { Name: 'Rahul Sharma', Phone: '9876543210', Email: 'rahul@example.com', Branch: 'MT-02' },
       { Name: 'Duplicate Rahul', Phone: '9876543210', Email: '', Branch: 'MAIN-01' },
       { Name: 'Bad Phone', Phone: '123', Email: 'not-an-email', Branch: 'MAIN-01' },
+      { Name: 'Too Long Phone', Phone: '98129999888888', Email: '', Branch: 'MAIN-01' },
       { Name: 'Priya Verma', Phone: '9811122233', Email: '', Branch: '' },
     ];
     const mapping = autoMapHeaders(['Name', 'Phone', 'Email', 'Branch'], 'members');
@@ -76,6 +78,6 @@ describe('Excel / CSV Bulk Import Utilities', () => {
     expect(result.validRows[1].data.branchId).toBe('br_main');
     expect(result.validRows[1].data).not.toHaveProperty('email');
     expect(result.duplicateCount).toBe(1);
-    expect(result.errorRows).toHaveLength(2);
+    expect(result.errorRows).toHaveLength(3);
   });
 });

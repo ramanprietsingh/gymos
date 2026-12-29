@@ -49,9 +49,11 @@ import {
   SettingsTab,
   SupportTicketsTab,
 } from './superadmin/SuperAdminSystemTabs.tsx';
+import { ActivationRequestsTab } from './superadmin/SuperAdminRequestsTab.tsx';
 
 type SuperAdminSection =
   | 'overview'
+  | 'requests'
   | 'organizations'
   | 'onboarding'
   | 'plans'
@@ -72,6 +74,7 @@ interface SuperAdminPortalProps {
 }
 
 const EMPTY_SNAPSHOT: SuperAdminPlatformSnapshot = {
+  activationRequests: [],
   organizations: [],
   plans: [],
   subscriptions: [],
@@ -137,8 +140,12 @@ export function SuperAdminPortal({ onSwitchToPreview, onViewPortal }: SuperAdmin
     const openTickets = snapshot.supportTickets.filter(
       (tk) => tk.status === 'OPEN' || tk.status === 'IN_PROGRESS'
     ).length;
+    const pendingRequests = snapshot.activationRequests.filter(
+      (r) => r.status === 'PENDING'
+    ).length;
 
     return {
+      pendingRequests,
       totalRegisteredGyms: orgs.length,
       activeGyms,
       trialAccounts,
@@ -158,8 +165,15 @@ export function SuperAdminPortal({ onSwitchToPreview, onViewPortal }: SuperAdmin
     id: SuperAdminSection;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
+    badge?: number;
   }> = [
     { id: 'overview', label: 'Platform Dashboard', icon: LayoutDashboard },
+    {
+      id: 'requests',
+      label: 'Activation Requests',
+      icon: CheckCircle2,
+      badge: metrics.pendingRequests > 0 ? metrics.pendingRequests : undefined,
+    },
     { id: 'organizations', label: 'Organization Management', icon: Building2 },
     { id: 'onboarding', label: 'Gym Onboarding', icon: UserPlus },
     { id: 'plans', label: 'Subscription Plans', icon: Layers },
@@ -216,7 +230,12 @@ export function SuperAdminPortal({ onSwitchToPreview, onViewPortal }: SuperAdmin
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
-                <span className="truncate">{item.label}</span>
+                <span className="truncate flex-1 text-left">{item.label}</span>
+                {item.badge !== undefined && (
+                  <span className="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-bold tabular-nums">
+                    {item.badge}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -272,7 +291,12 @@ export function SuperAdminPortal({ onSwitchToPreview, onViewPortal }: SuperAdmin
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
-                    <span>{item.label}</span>
+                    <span className="flex-1 text-left">{item.label}</span>
+                    {item.badge !== undefined && (
+                      <span className="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-bold tabular-nums">
+                        {item.badge}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -395,6 +419,21 @@ export function SuperAdminPortal({ onSwitchToPreview, onViewPortal }: SuperAdmin
 
           {activeSection === 'overview' && (
             <>
+              {metrics.pendingRequests > 0 && (
+                <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-3">
+                  <div className="text-sm text-amber-900">
+                    <strong>{metrics.pendingRequests}</strong>{' '}
+                    {metrics.pendingRequests === 1 ? 'gym activation request is' : 'gym activation requests are'} waiting for your approval.
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSection('requests')}
+                    className="h-9 px-3.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Review Requests
+                  </button>
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
                   {
@@ -499,6 +538,17 @@ export function SuperAdminPortal({ onSwitchToPreview, onViewPortal }: SuperAdmin
                 </div>
               </div>
             </>
+          )}
+
+          {activeSection === 'requests' && (
+            <ActivationRequestsTab
+              requests={snapshot.activationRequests}
+              plans={snapshot.plans}
+              defaultTrialDays={defaultTrialDays}
+              onRefresh={loadSnapshot}
+              onNotify={notify}
+              onError={reportError}
+            />
           )}
 
           {activeSection === 'organizations' && (

@@ -530,6 +530,32 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidActivationRequest(data, docId) {
+      return data.keys().hasAll(['id', 'ownerUid', 'ownerEmail', 'displayName', 'gymName', 'branchName', 'branchCode', 'city', 'state', 'phone', 'requestedPlanId', 'requestedPlanName', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerUid', 'ownerEmail', 'displayName', 'gymName', 'branchName', 'branchCode', 'city', 'state', 'phone', 'requestedPlanId', 'requestedPlanName', 'status', 'activatedPlanId', 'organizationId', 'reviewedByUid', 'rejectionReason', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.id == docId &&
+        isValidId(data.ownerUid) &&
+        data.ownerUid == docId &&
+        isValidEmail(data.ownerEmail) &&
+        isValidString(data.displayName, 1, 100) &&
+        isValidString(data.gymName, 2, 120) &&
+        isValidString(data.branchName, 2, 100) &&
+        isValidString(data.branchCode, 2, 24) && data.branchCode.matches('^[A-Z0-9_\\-]+$') &&
+        isValidString(data.city, 1, 80) &&
+        isValidString(data.state, 1, 80) &&
+        isValidString(data.phone, 6, 20) &&
+        isValidId(data.requestedPlanId) &&
+        isValidString(data.requestedPlanName, 2, 100) &&
+        data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+        (!('activatedPlanId' in data) || isValidId(data.activatedPlanId)) &&
+        (!('organizationId' in data) || isValidId(data.organizationId)) &&
+        (!('reviewedByUid' in data) || isValidId(data.reviewedByUid)) &&
+        (!('rejectionReason' in data) || isValidString(data.rejectionReason, 0, 300)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // =========================================================================
     // PLATFORM COLLECTIONS (SUPER ADMIN PORTAL)
     // =========================================================================
@@ -552,26 +578,48 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /activation_requests/{requestId} {
+      allow get: if isVerifiedUser() && isValidId(requestId) && (request.auth.uid == requestId || isPlatformAdmin());
+      allow list: if isPlatformAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(requestId) &&
+        request.auth.uid == requestId &&
+        isValidActivationRequest(incoming(), requestId) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().ownerEmail == request.auth.token.email &&
+        incoming().status == 'PENDING' &&
+        !('activatedPlanId' in incoming()) &&
+        !('organizationId' in incoming()) &&
+        !('reviewedByUid' in incoming()) &&
+        !('rejectionReason' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(requestId) &&
+        isValidActivationRequest(incoming(), requestId) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().ownerEmail == existing().ownerEmail &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isSuperAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'activatedPlanId', 'organizationId', 'reviewedByUid', 'rejectionReason', 'updatedAt'])) ||
+          (request.auth.uid == requestId &&
+            existing().status == 'REJECTED' &&
+            incoming().status == 'PENDING' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'gymName', 'branchName', 'branchCode', 'city', 'state', 'phone', 'requestedPlanId', 'requestedPlanName', 'status', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
     match /user_memberships/{uid} {
       allow get: if isVerifiedUser() && isValidId(uid) && (request.auth.uid == uid || isPlatformAdmin());
       allow list: if isPlatformAdmin();
-      allow create: if isVerifiedUser() &&
+      allow create: if isSuperAdmin() &&
         isValidId(uid) &&
         isValidUserMembership(incoming(), uid) &&
         incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time && (
-          isSuperAdmin() || (
-            request.auth.uid == uid &&
-            incoming().email == request.auth.token.email &&
-            incoming().portalRole == 'GYM_ADMIN' &&
-            incoming().branchScope == 'ALL' &&
-            (!('authorizedBranchIds' in incoming()) || incoming().authorizedBranchIds.size() == 0) &&
-            incoming().status == 'ACTIVE' &&
-            'organizationId' in incoming() &&
-            existsAfter(/databases/$(database)/documents/organizations/$(incoming().organizationId)) &&
-            getAfter(/databases/$(database)/documents/organizations/$(incoming().organizationId)).data.ownerUid == request.auth.uid
-          )
-        );
+        incoming().updatedAt == request.time;
       allow update: if isSuperAdmin() &&
         isValidId(uid) &&
         isValidUserMembership(incoming(), uid) &&
@@ -606,20 +654,11 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/organizations/$(orgId)/organization_users/$(request.auth.uid))
       );
       allow list: if isPlatformAdmin();
-      allow create: if isVerifiedUser() &&
+      allow create: if isSuperAdmin() &&
         isValidId(orgId) &&
         isValidOrganization(incoming(), orgId) &&
         incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time && (
-          isSuperAdmin() || (
-            incoming().ownerUid == request.auth.uid &&
-            incoming().ownerEmail == request.auth.token.email &&
-            incoming().status == 'TRIAL' &&
-            incoming().planId == 'plan_trial_14d' &&
-            incoming().branchLimit == 1 &&
-            incoming().memberLimit == 250
-          )
-        );
+        incoming().updatedAt == request.time;
       allow update: if isVerifiedUser() &&
         isValidId(orgId) &&
         isValidOrganization(incoming(), orgId) &&
@@ -642,12 +681,13 @@ service cloud.firestore {
         allow list: if isValidId(orgId) && isActiveOrgAdmin(orgId) &&
           existing().organizationId == orgId &&
           hasBranchAccess(orgId, existing().id);
-        allow create: if isValidId(orgId) &&
+        allow create: if isVerifiedUser() &&
+          isValidId(orgId) &&
           isValidId(branchId) &&
           isValidBranch(incoming(), orgId, branchId) &&
-          isOrgOwnerAdmin(orgId) &&
           incoming().createdAt == request.time &&
-          incoming().updatedAt == request.time;
+          incoming().updatedAt == request.time &&
+          (isOrgOwnerAdmin(orgId) || isSuperAdmin());
         allow update: if isValidId(orgId) &&
           isValidId(branchId) &&
           isValidBranch(incoming(), orgId, branchId) &&
@@ -670,18 +710,8 @@ service cloud.firestore {
           isValidId(userId) &&
           isValidOrganizationUser(incoming(), orgId, userId) &&
           incoming().createdAt == request.time &&
-          incoming().updatedAt == request.time && (
-            isOrgOwnerAdmin(orgId) || (
-              request.auth.uid == userId &&
-              incoming().email == request.auth.token.email &&
-              incoming().role == 'GYM_ADMIN' &&
-              incoming().branchScope == 'ALL' &&
-              incoming().authorizedBranchIds.size() == 0 &&
-              incoming().status == 'ACTIVE' &&
-              existsAfter(/databases/$(database)/documents/organizations/$(orgId)) &&
-              getAfter(/databases/$(database)/documents/organizations/$(orgId)).data.ownerUid == request.auth.uid
-            )
-          );
+          incoming().updatedAt == request.time &&
+          (isOrgOwnerAdmin(orgId) || isSuperAdmin());
         allow update: if isValidId(orgId) &&
           isValidId(userId) &&
           isValidOrganizationUser(incoming(), orgId, userId) &&
@@ -697,11 +727,12 @@ service cloud.firestore {
       match /organization_settings/{settingId} {
         allow get: if isValidId(orgId) && isValidId(settingId) && isActiveOrgAdmin(orgId);
         allow list: if isValidId(orgId) && isActiveOrgAdmin(orgId) && existing().organizationId == orgId;
-        allow create: if isValidId(orgId) &&
+        allow create: if isVerifiedUser() &&
+          isValidId(orgId) &&
           isValidId(settingId) &&
           isValidOrganizationSetting(incoming(), orgId, settingId) &&
-          isOrgOwnerAdmin(orgId) &&
-          incoming().updatedAt == request.time;
+          incoming().updatedAt == request.time &&
+          (isOrgOwnerAdmin(orgId) || isSuperAdmin());
         allow update: if isValidId(orgId) &&
           isValidId(settingId) &&
           isValidOrganizationSetting(incoming(), orgId, settingId) &&

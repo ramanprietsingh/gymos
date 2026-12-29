@@ -18,6 +18,11 @@ import {
   updateEquipment,
   type BulkImportCollection,
 } from '../../../services/gymAdminService.ts';
+import {
+  isValidTenDigitPhone,
+  PHONE_VALIDATION_MESSAGE,
+  sanitizePhoneInput,
+} from '../../../utils/phone.ts';
 import { EmptyStateCard, formatInr, LiveModal, StatusBadge } from './liveUi.tsx';
 
 export function LiveStaffTab({
@@ -55,6 +60,10 @@ export function LiveStaffTab({
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    if (!isValidTenDigitPhone(phone)) {
+      setFormError(PHONE_VALIDATION_MESSAGE);
+      return;
+    }
     if (!branchId) {
       setFormError('Create a branch first.');
       return;
@@ -198,12 +207,23 @@ export function LiveStaffTab({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Phone *</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-medium text-slate-700">Phone *</label>
+                  <span className={`text-[11px] tabular-nums ${phone.length === 10 ? 'text-emerald-600' : 'text-slate-400'}`}>
+                    {phone.length}/10
+                  </span>
+                </div>
                 <input
                   required
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  minLength={10}
+                  pattern="[0-9]{10}"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full h-9 px-3 rounded-lg border border-slate-200 text-sm"
+                  onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
+                  className="w-full h-9 px-3 rounded-lg border border-slate-200 text-sm font-mono"
+                  placeholder="9876543210"
                 />
               </div>
               <div>

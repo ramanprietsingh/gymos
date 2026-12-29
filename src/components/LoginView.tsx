@@ -11,13 +11,17 @@ import {
   EyeOff,
   Lock,
   LogIn,
-  ShieldCheck,
   User,
   UserPlus,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.tsx';
 import { TRANSLATIONS } from '../i18n/translations.ts';
 import { ONBOARDING_DRAFT_KEY } from './OnboardingView.tsx';
+import {
+  isValidTenDigitPhone,
+  PHONE_VALIDATION_MESSAGE,
+  sanitizePhoneInput,
+} from '../utils/phone.ts';
 import {
   GymNetworkMapCanvas,
   type NetworkFocusMode,
@@ -88,6 +92,7 @@ export function LoginView({ onReturnToConsole }: LoginViewProps) {
   const [regState, setRegState] = useState('');
   const [regPhone, setRegPhone] = useState('');
   const [selectedPlanNote, setSelectedPlanNote] = useState<string | null>(null);
+  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
 
   const [signingIn, setSigningIn] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -164,8 +169,12 @@ export function LoginView({ onReturnToConsole }: LoginViewProps) {
     e.preventDefault();
     setLocalError(null);
     setStatusNotice(null);
-    if (regGymName.trim().length < 2 || regCity.trim().length < 1 || regPhone.trim().length < 6) {
-      setLocalError('Please enter your gym name, city, and business phone number to continue.');
+    if (regGymName.trim().length < 2 || regCity.trim().length < 1) {
+      setLocalError('Please enter your gym name and city to continue.');
+      return;
+    }
+    if (!isValidTenDigitPhone(regPhone)) {
+      setLocalError(PHONE_VALIDATION_MESSAGE);
       return;
     }
     if (typeof window !== 'undefined') {
@@ -178,6 +187,8 @@ export function LoginView({ onReturnToConsole }: LoginViewProps) {
           city: regCity.trim(),
           state: regState.trim() || 'India',
           phone: regPhone.trim(),
+          requestedPlanId: selectedPlanId || 'plan_trial_14d',
+          requestedPlanName: selectedPlanNote || '14-Day Free Trial',
         })
       );
     }
@@ -307,7 +318,7 @@ export function LoginView({ onReturnToConsole }: LoginViewProps) {
                   <p className="text-xs text-slate-500 mt-0.5">
                     {authTab === 'login'
                       ? 'Enter Gym Code & credentials or sign in with Google.'
-                      : 'Launch your 14-day isolated gym trial workspace.'}
+                      : 'Submit your details to request plan activation.'}
                   </p>
                 </div>
               </div>
@@ -556,7 +567,24 @@ export function LoginView({ onReturnToConsole }: LoginViewProps) {
                       onClick={() => void handleGoogleSignIn()}
                       className="w-full h-10 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                     >
-                      <ShieldCheck className="w-4 h-4 text-blue-700 shrink-0" />
+                      <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          fill="#4285F4"
+                          d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                        />
+                        <path
+                          fill="#34A853"
+                          d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                        />
+                        <path
+                          fill="#FBBC05"
+                          d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"
+                        />
+                        <path
+                          fill="#EA4335"
+                          d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                        />
+                      </svg>
                       <span>{t.signInWithGoogle}</span>
                     </motion.button>
                   </div>
@@ -587,7 +615,7 @@ export function LoginView({ onReturnToConsole }: LoginViewProps) {
                 >
                   {selectedPlanNote && (
                     <div className="p-2.5 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-800">
-                      Selected plan interest: <strong>{selectedPlanNote}</strong> · Starts on 14-day Trial workspace
+                      Selected plan: <strong>{selectedPlanNote}</strong> · Activated after owner approval
                     </div>
                   )}
 
@@ -665,20 +693,28 @@ export function LoginView({ onReturnToConsole }: LoginViewProps) {
                       />
                     </div>
                     <div>
-                      <label
-                        htmlFor="reg-phone"
-                        className="block text-xs font-medium text-slate-700 mb-1"
-                      >
-                        Business Phone *
-                      </label>
+                      <div className="flex items-center justify-between mb-1">
+                        <label
+                          htmlFor="reg-phone"
+                          className="block text-xs font-medium text-slate-700"
+                        >
+                          Business Phone *
+                        </label>
+                        <span className={`text-[11px] tabular-nums ${regPhone.length === 10 ? 'text-emerald-600' : 'text-slate-400'}`}>
+                          {regPhone.length}/10
+                        </span>
+                      </div>
                       <input
                         id="reg-phone"
                         type="tel"
+                        inputMode="numeric"
                         required
-                        minLength={6}
+                        minLength={10}
+                        maxLength={10}
+                        pattern="[0-9]{10}"
                         value={regPhone}
-                        onChange={(e) => setRegPhone(e.target.value)}
-                        placeholder="+91 98765 43210"
+                        onChange={(e) => setRegPhone(sanitizePhoneInput(e.target.value))}
+                        placeholder="9876543210"
                         className="w-full h-10 px-3 text-sm font-mono-tabular bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
                       />
                     </div>
@@ -691,7 +727,7 @@ export function LoginView({ onReturnToConsole }: LoginViewProps) {
                     whileTap={{ scale: 0.985 }}
                     className="w-full h-10 px-4 rounded-lg bg-blue-700 hover:bg-blue-800 disabled:bg-blue-400 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer"
                   >
-                    <span>{signingIn ? t.signingIn : 'Continue with Google to Provision Gym'}</span>
+                    <span>{signingIn ? t.signingIn : 'Continue with Google to Request Access'}</span>
                     <ArrowRight className="w-4 h-4 shrink-0" />
                   </motion.button>
 
@@ -814,8 +850,9 @@ export function LoginView({ onReturnToConsole }: LoginViewProps) {
         <PricingModal
           open={pricingOpen}
           onClose={() => setPricingOpen(false)}
-          onSelectRegister={(planName) => {
+          onSelectRegister={(planName, planId) => {
             setSelectedPlanNote(planName);
+            setSelectedPlanId(planId);
             setAuthTab('register');
             setLocalError(null);
           }}

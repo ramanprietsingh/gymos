@@ -13,6 +13,8 @@ import {
 import { auth, db } from '../lib/firebase.ts';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors.ts';
 import type {
+  ActivationRequestRecord,
+  ActivationRequestStatus,
   FeatureFlagRecord,
   OrgStatus,
   OrganizationRecord,
@@ -27,6 +29,7 @@ import type {
 } from '../types/gymos.ts';
 
 export interface SuperAdminPlatformSnapshot {
+  activationRequests: ActivationRequestRecord[];
   organizations: OrganizationRecord[];
   plans: SubscriptionPlanRecord[];
   subscriptions: OrganizationSubscriptionRecord[];
@@ -139,6 +142,7 @@ async function listCollectionDocs(collectionName: string, maxDocs = 200) {
 
 export async function fetchSuperAdminSnapshot(): Promise<SuperAdminPlatformSnapshot> {
   const [
+    requestsSnap,
     orgsSnap,
     plansSnap,
     subsSnap,
@@ -150,6 +154,7 @@ export async function fetchSuperAdminSnapshot(): Promise<SuperAdminPlatformSnaps
     logsSnap,
     adminsSnap,
   ] = await Promise.all([
+    listCollectionDocs('activation_requests', 200),
     listCollectionDocs('organizations', 200),
     listCollectionDocs('subscription_plans', 100),
     listCollectionDocs('organization_subscriptions', 200),
@@ -161,6 +166,31 @@ export async function fetchSuperAdminSnapshot(): Promise<SuperAdminPlatformSnaps
     listCollectionDocs('platform_audit_logs', 200),
     listCollectionDocs('platform_admins', 100),
   ]);
+
+    const activationRequests: ActivationRequestRecord[] = requestsSnap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: String(data.id ?? d.id),
+        ownerUid: String(data.ownerUid ?? d.id),
+        ownerEmail: String(data.ownerEmail ?? ''),
+        displayName: String(data.displayName ?? ''),
+        gymName: String(data.gymName ?? ''),
+        branchName: String(data.branchName ?? ''),
+        branchCode: String(data.branchCode ?? ''),
+        city: String(data.city ?? ''),
+        state: String(data.state ?? ''),
+        phone: String(data.phone ?? ''),
+        requestedPlanId: String(data.requestedPlanId ?? 'plan_trial_14d'),
+        requestedPlanName: String(data.requestedPlanName ?? '14-Day Free Trial'),
+        status: (data.status as ActivationRequestStatus) ?? 'PENDING',
+        activatedPlanId: data.activatedPlanId ? String(data.activatedPlanId) : undefined,
+        organizationId: data.organizationId ? String(data.organizationId) : undefined,
+        reviewedByUid: data.reviewedByUid ? String(data.reviewedByUid) : undefined,
+        rejectionReason: data.rejectionReason ? String(data.rejectionReason) : undefined,
+        createdAt: toIso(data.createdAt),
+        updatedAt: toIso(data.updatedAt),
+      };
+    });
 
     const organizations: OrganizationRecord[] = orgsSnap.docs.map((d) => {
       const data = d.data();
@@ -317,6 +347,7 @@ export async function fetchSuperAdminSnapshot(): Promise<SuperAdminPlatformSnaps
     });
 
   return {
+    activationRequests: sortByDateDesc(activationRequests),
     organizations: sortByDateDesc(organizations),
     plans: sortByDateDesc(plans),
     subscriptions: sortByDateDesc(subscriptions),
@@ -328,6 +359,340 @@ export async function fetchSuperAdminSnapshot(): Promise<SuperAdminPlatformSnaps
     auditLogs: sortByDateDesc(auditLogs),
     platformAdmins: sortByDateDesc(platformAdmins),
   };
+}
+
+// ============================================================================
+// ACTIVATION REQUESTS (APPROVAL GATE)
+// ============================================================================
+
+export async function approveActivationRequest(
+  request: ActivationRequestRecord,
+  config: {
+    planId: string;
+    status: 'ACTIVE' | 'TRIAL';
+    billingCycle: 'MONTHLY' | 'ANNUAL';
+    priceInr: number;
+    branchLimit: number;
+    memberLimit: number;
+    periodDays: number;
+  }
+): Promise<string> {
+  const admin = requireCurrentSuperAdminUser();
+  const ts = Date.now().toString(36);
+  const rand = Math.random().toString(36).slice(2, 6);
+  const orgId = `org_${request.ownerUid.slice(0, 8)}_${ts}`;
+  const branchId = `branch_${ts}_${rand}`;
+  const subId = `sub_${ts}_${rand}`;
+  const logId = `log_${ts}_${rand}`;
+  const planId = sanitizeId(config.planId || request.requestedPlanId || 'plan_trial_14d', 'plan');
+  const slug = makeSlug(request.gymName);
+  const branchLimit = Math.min(500, Math.max(1, Math.round(config.branchLimit)));
+  const memberLimit = Math.min(1000000, Math.max(10, Math.round(config.memberLimit)));
+  const periodDays = Math.min(3650, Math.max(1, Math.round(config.periodDays)));
+  const { mrrInr, arrInr } = computeSubscriptionRevenue(config.priceInr, config.billingCycle);
+  const now = new Date();
+  const periodEnd = new Date(now.getTime() + periodDays * 24 * 60 * 60 * 1000);
+  const cleanBranchCode = request.branchCode
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, '')
+    .slice(0, 24) || 'MAIN-01';
+
+  const batch = writeBatch(db);
+
+  batch.set(doc(db, 'organizations', orgId), {
+    id: orgId,
+    name: request.gymName.trim().slice(0, 120),
+    slug,
+    ownerUid: request.ownerUid,
+    ownerEmail: request.ownerEmail.trim().toLowerCase().slice(0, 160),
+    city: request.city.trim().slice(0, 80),
+    state: request.state.trim().slice(0, 80),
+    status: config.status,
+    planId,
+    branchLimit,
+    memberLimit,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(doc(db, 'organizations', orgId, 'organization_users', request.ownerUid), {
+    uid: request.ownerUid,
+    organizationId: orgId,
+    email: request.ownerEmail.trim().toLowerCase().slice(0, 160),
+    displayName: (request.displayName || request.ownerEmail.split('@')[0] || 'Gym Owner').slice(0, 100),
+    role: 'GYM_ADMIN',
+    branchScope: 'ALL',
+    authorizedBranchIds: [],
+    status: 'ACTIVE',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(doc(db, 'user_memberships', request.ownerUid), {
+    uid: request.ownerUid,
+    email: request.ownerEmail.trim().toLowerCase().slice(0, 160),
+    portalRole: 'GYM_ADMIN',
+    organizationId: orgId,
+    branchScope: 'ALL',
+    authorizedBranchIds: [],
+    status: 'ACTIVE',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(doc(db, 'organizations', orgId, 'branches', branchId), {
+    id: branchId,
+    organizationId: orgId,
+    name: request.branchName.trim().slice(0, 100),
+    code: cleanBranchCode,
+    city: request.city.trim().slice(0, 80),
+    phone: request.phone.trim().slice(0, 20),
+    status: 'ACTIVE',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(doc(db, 'organizations', orgId, 'organization_settings', 'default'), {
+    id: 'default',
+    organizationId: orgId,
+    businessName: request.gymName.trim().slice(0, 120),
+    currency: 'INR',
+    timezone: 'Asia/Kolkata',
+    defaultLocale: 'en',
+    gstEnabled: true,
+    gstPercentage: 18,
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(doc(db, 'organization_subscriptions', subId), {
+    id: subId,
+    organizationId: orgId,
+    planId,
+    billingCycle: config.billingCycle,
+    status: config.status === 'TRIAL' ? 'TRIALING' : 'ACTIVE',
+    mrrInr,
+    arrInr,
+    currentPeriodStart: Timestamp.fromDate(now),
+    currentPeriodEnd: Timestamp.fromDate(periodEnd),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.update(doc(db, 'activation_requests', request.id), {
+    status: 'APPROVED',
+    activatedPlanId: planId,
+    organizationId: orgId,
+    reviewedByUid: admin.uid,
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(doc(db, 'platform_audit_logs', logId), {
+    id: logId,
+    actorUid: admin.uid,
+    actorRole: 'SUPER_ADMIN',
+    action: 'APPROVE_ACTIVATION_REQUEST',
+    targetType: 'ACTIVATION_REQUEST',
+    targetId: request.id,
+    summary: `Activated ${request.gymName} (${request.ownerEmail}) on ${planId} as ${config.status}`,
+    createdAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+    return orgId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `activation_requests/${request.id}`);
+  }
+}
+
+export async function rejectActivationRequest(
+  request: ActivationRequestRecord,
+  reason: string
+): Promise<void> {
+  const admin = requireCurrentSuperAdminUser();
+  const cleanReason = reason.trim().slice(0, 300);
+  const ts = Date.now().toString(36);
+  const rand = Math.random().toString(36).slice(2, 6);
+  const logId = `log_${ts}_${rand}`;
+
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'activation_requests', request.id), {
+    status: 'REJECTED',
+    reviewedByUid: admin.uid,
+    rejectionReason: cleanReason,
+    updatedAt: serverTimestamp(),
+  });
+  batch.set(doc(db, 'platform_audit_logs', logId), {
+    id: logId,
+    actorUid: admin.uid,
+    actorRole: 'SUPER_ADMIN',
+    action: 'REJECT_ACTIVATION_REQUEST',
+    targetType: 'ACTIVATION_REQUEST',
+    targetId: request.id,
+    summary: `Rejected activation request for ${request.gymName} (${request.ownerEmail})${cleanReason ? `: ${cleanReason}` : ''}`.slice(0, 300),
+    createdAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `activation_requests/${request.id}`);
+  }
+}
+
+export async function activateGymUserDirectly(input: {
+  ownerUid: string;
+  ownerEmail: string;
+  displayName?: string;
+  gymName: string;
+  branchName: string;
+  branchCode: string;
+  city: string;
+  state: string;
+  phone: string;
+  planId: string;
+  status: 'ACTIVE' | 'TRIAL';
+  billingCycle: 'MONTHLY' | 'ANNUAL';
+  priceInr: number;
+  branchLimit: number;
+  memberLimit: number;
+  periodDays: number;
+}): Promise<string> {
+  const admin = requireCurrentSuperAdminUser();
+  const cleanUid = input.ownerUid.trim();
+  if (!/^[a-zA-Z0-9_-]{4,128}$/.test(cleanUid)) {
+    throw new Error('Please enter a valid Firebase User UID.');
+  }
+  const cleanEmail = input.ownerEmail.trim().toLowerCase().slice(0, 160);
+  if (!cleanEmail.includes('@')) {
+    throw new Error('Please enter a valid Google account email.');
+  }
+
+  const ts = Date.now().toString(36);
+  const rand = Math.random().toString(36).slice(2, 6);
+  const orgId = `org_${cleanUid.slice(0, 8)}_${ts}`;
+  const branchId = `branch_${ts}_${rand}`;
+  const subId = `sub_${ts}_${rand}`;
+  const logId = `log_${ts}_${rand}`;
+  const planId = sanitizeId(input.planId || 'plan_trial_14d', 'plan');
+  const slug = makeSlug(input.gymName);
+  const branchLimit = Math.min(500, Math.max(1, Math.round(input.branchLimit)));
+  const memberLimit = Math.min(1000000, Math.max(10, Math.round(input.memberLimit)));
+  const periodDays = Math.min(3650, Math.max(1, Math.round(input.periodDays)));
+  const { mrrInr, arrInr } = computeSubscriptionRevenue(input.priceInr, input.billingCycle);
+  const now = new Date();
+  const periodEnd = new Date(now.getTime() + periodDays * 24 * 60 * 60 * 1000);
+  const cleanBranchCode =
+    input.branchCode
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9_-]/g, '')
+      .slice(0, 24) || 'MAIN-01';
+  const cleanDisplayName = (
+    input.displayName?.trim() ||
+    cleanEmail.split('@')[0] ||
+    'Gym Owner'
+  ).slice(0, 100);
+
+  const batch = writeBatch(db);
+
+  batch.set(doc(db, 'organizations', orgId), {
+    id: orgId,
+    name: input.gymName.trim().slice(0, 120),
+    slug,
+    ownerUid: cleanUid,
+    ownerEmail: cleanEmail,
+    city: input.city.trim().slice(0, 80),
+    state: input.state.trim().slice(0, 80),
+    status: input.status,
+    planId,
+    branchLimit,
+    memberLimit,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(doc(db, 'organizations', orgId, 'organization_users', cleanUid), {
+    uid: cleanUid,
+    organizationId: orgId,
+    email: cleanEmail,
+    displayName: cleanDisplayName,
+    role: 'GYM_ADMIN',
+    branchScope: 'ALL',
+    authorizedBranchIds: [],
+    status: 'ACTIVE',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(doc(db, 'user_memberships', cleanUid), {
+    uid: cleanUid,
+    email: cleanEmail,
+    portalRole: 'GYM_ADMIN',
+    organizationId: orgId,
+    branchScope: 'ALL',
+    authorizedBranchIds: [],
+    status: 'ACTIVE',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(doc(db, 'organizations', orgId, 'branches', branchId), {
+    id: branchId,
+    organizationId: orgId,
+    name: input.branchName.trim().slice(0, 100),
+    code: cleanBranchCode,
+    city: input.city.trim().slice(0, 80),
+    phone: input.phone.trim().slice(0, 20),
+    status: 'ACTIVE',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(doc(db, 'organizations', orgId, 'organization_settings', 'default'), {
+    id: 'default',
+    organizationId: orgId,
+    businessName: input.gymName.trim().slice(0, 120),
+    currency: 'INR',
+    timezone: 'Asia/Kolkata',
+    defaultLocale: 'en',
+    gstEnabled: true,
+    gstPercentage: 18,
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(doc(db, 'organization_subscriptions', subId), {
+    id: subId,
+    organizationId: orgId,
+    planId,
+    billingCycle: input.billingCycle,
+    status: input.status === 'TRIAL' ? 'TRIALING' : 'ACTIVE',
+    mrrInr,
+    arrInr,
+    currentPeriodStart: Timestamp.fromDate(now),
+    currentPeriodEnd: Timestamp.fromDate(periodEnd),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(doc(db, 'platform_audit_logs', logId), {
+    id: logId,
+    actorUid: admin.uid,
+    actorRole: 'SUPER_ADMIN',
+    action: 'DIRECT_ACTIVATE_GYM_USER',
+    targetType: 'ORGANIZATION',
+    targetId: orgId,
+    summary: `Directly activated ${input.gymName.trim()} (${cleanEmail}) on ${planId} as ${input.status}`,
+    createdAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+    return orgId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `organizations/${orgId}`);
+  }
 }
 
 // ============================================================================

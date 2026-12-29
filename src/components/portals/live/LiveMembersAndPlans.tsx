@@ -29,6 +29,11 @@ import {
   type BulkImportCollection,
 } from '../../../services/gymAdminService.ts';
 import { exportRowsToExcel } from '../../../utils/excelImport.ts';
+import {
+  isValidTenDigitPhone,
+  PHONE_VALIDATION_MESSAGE,
+  sanitizePhoneInput,
+} from '../../../utils/phone.ts';
 import { EmptyStateCard, formatInr, formatShortDate, LiveModal, StatusBadge, toDateInputValue } from './liveUi.tsx';
 
 const DURATION_TYPES: PlanDurationType[] = [
@@ -116,7 +121,7 @@ export function LiveMembersTab({
   const openEditModal = (m: MemberRecord) => {
     setEditing(m);
     setFullName(m.fullName);
-    setPhone(m.phone);
+    setPhone(sanitizePhoneInput(m.phone));
     setEmail(m.email ?? '');
     setMemberCode(m.memberCode);
     setBranchId(m.branchId);
@@ -132,8 +137,8 @@ export function LiveMembersTab({
       setFormError('Full name must be at least 2 characters.');
       return;
     }
-    if (phone.trim().length < 6) {
-      setFormError('Please enter a valid phone number (minimum 6 digits).');
+    if (!isValidTenDigitPhone(phone)) {
+      setFormError(PHONE_VALIDATION_MESSAGE);
       return;
     }
     if (!branchId) {
@@ -370,12 +375,22 @@ export function LiveMembersTab({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Phone *</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-medium text-slate-700">Phone *</label>
+                  <span className={`text-[11px] tabular-nums ${phone.length === 10 ? 'text-emerald-600' : 'text-slate-400'}`}>
+                    {phone.length}/10
+                  </span>
+                </div>
                 <input
                   required
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  minLength={10}
+                  pattern="[0-9]{10}"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full h-9 px-3 rounded-lg border border-slate-200 text-sm"
+                  onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
+                  className="w-full h-9 px-3 rounded-lg border border-slate-200 text-sm font-mono"
                   placeholder="9876543210"
                 />
               </div>

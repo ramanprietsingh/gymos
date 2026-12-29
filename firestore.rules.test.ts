@@ -21,6 +21,7 @@ describe('Firestore Security Rules & Blueprint Static Security Audit (Dirty Doze
   it('covers 100% of collections declared in firebase-blueprint.json', () => {
     const collectionMatchers = [
       'match /platform_admins/{adminUid}',
+      'match /activation_requests/{requestId}',
       'match /user_memberships/{uid}',
       'match /subscription_plans/{planId}',
       'match /organizations/{orgId}',
@@ -57,8 +58,9 @@ describe('Firestore Security Rules & Blueprint Static Security Audit (Dirty Doze
 
   it('blocks Dirty Dozen #1 & #2: Super Admin self-escalation and unverified email spoofing', () => {
     expect(rulesContent).toContain('request.auth.token.email_verified == true');
-    expect(rulesContent).toContain("incoming().portalRole == 'GYM_ADMIN'");
     expect(rulesContent).toMatch(/match \/platform_admins\/\{adminUid\}[\s\S]*?allow create: if isSuperAdmin\(\)/);
+    expect(rulesContent).toMatch(/match \/user_memberships\/\{uid\}[\s\S]*?allow create: if isSuperAdmin\(\)/);
+    expect(rulesContent).toMatch(/match \/organizations\/\{orgId\}[\s\S]*?allow create: if isSuperAdmin\(\)/);
   });
 
   it('blocks Dirty Dozen #3, #4, #5: Cross-tenant & branch bypass, and Super Admin auto-read of private gym subcollections', () => {
@@ -92,12 +94,12 @@ describe('Firestore Security Rules & Blueprint Static Security Audit (Dirty Doze
     expect(rulesContent).not.toMatch(/allow\s+(read|list|get)\s*:\s*if\s+isVerifiedUser\(\)\s*;/);
   });
 
-  it('pins self-onboarding quotas, branchScope ALL, and prevents cross-branch/financial rule bypasses', () => {
-    expect(rulesContent).toContain("incoming().branchScope == 'ALL'");
-    expect(rulesContent).toContain('incoming().authorizedBranchIds.size() == 0');
-    expect(rulesContent).toContain("incoming().planId == 'plan_trial_14d'");
-    expect(rulesContent).toContain('incoming().branchLimit == 1');
-    expect(rulesContent).toContain('incoming().memberLimit == 250');
+  it('enforces activation_requests approval gate and prevents cross-branch/financial rule bypasses', () => {
+    expect(rulesContent).toContain('function isValidActivationRequest(data, docId)');
+    expect(rulesContent).toContain("incoming().status == 'PENDING'");
+    expect(rulesContent).toContain("!('activatedPlanId' in incoming())");
+    expect(rulesContent).toContain("!('organizationId' in incoming())");
+    expect(rulesContent).toContain("existing().status == 'REJECTED'");
     expect(rulesContent).toContain('incoming().isDeleted == false');
     expect(rulesContent).toContain('incoming().paidInr + incoming().dueInr == incoming().totalInr');
     expect(rulesContent).toContain('incoming().paidInr + incoming().dueInr == existing().totalInr');

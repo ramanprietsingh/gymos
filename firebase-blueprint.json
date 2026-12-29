@@ -480,6 +480,33 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "organizationId", "key", "name", "channel", "triggerLabel", "enabled", "templateText", "updatedAt"]
+    },
+    "ActivationRequest": {
+      "title": "ActivationRequest",
+      "description": "Pending gym workspace activation request submitted after verified Google sign-in for Super Admin review and plan activation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "gymName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "branchName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "branchCode": { "type": "string", "minLength": 2, "maxLength": 24, "pattern": "^[A-Z0-9_\\-]+$" },
+        "city": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "state": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 20 },
+        "requestedPlanId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "requestedPlanName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "activatedPlanId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "organizationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reviewedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "rejectionReason": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerUid", "ownerEmail", "displayName", "gymName", "branchName", "branchCode", "city", "state", "phone", "requestedPlanId", "requestedPlanName", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -490,6 +517,10 @@
     "/user_memberships/{uid}": {
       "schema": { "$ref": "#/entities/UserDirectoryEntry" },
       "description": "Trusted UID-to-portal-role and organization lookup index."
+    },
+    "/activation_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/ActivationRequest" },
+      "description": "Pending, approved, and rejected gym activation requests keyed by owner UID."
     },
     "/subscription_plans/{planId}": {
       "schema": { "$ref": "#/entities/SubscriptionPlan" },

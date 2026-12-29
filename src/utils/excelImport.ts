@@ -431,10 +431,11 @@ export function autoMapHeaders(
 
 export function normalizePhone(raw: unknown): string {
   if (raw === null || raw === undefined) return '';
-  let str = typeof raw === 'number' ? Math.round(raw).toString() : String(raw);
-  str = str.trim().replace(/[^\d+]/g, '');
-  if (str.length > 20) str = str.slice(0, 20);
-  return str;
+  let digits = (typeof raw === 'number' ? Math.round(raw).toString() : String(raw)).replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) {
+    digits = digits.slice(2);
+  }
+  return digits;
 }
 
 export function parseNumberValue(raw: unknown, fallback = 0): number {
@@ -587,10 +588,10 @@ export function validateAndNormalizeImportRows(params: {
         errorRows.push({ rowIndex: rowNumber, reason: 'Missing or short full name', preview: phone });
         return;
       }
-      if (phone.length < 6) {
+      if (!/^\d{10}$/.test(phone)) {
         errorRows.push({
           rowIndex: rowNumber,
-          reason: 'Invalid phone number (min 6 digits)',
+          reason: 'Invalid phone number (must be exactly 10 digits)',
           preview: fullName,
         });
         return;
@@ -638,8 +639,12 @@ export function validateAndNormalizeImportRows(params: {
         errorRows.push({ rowIndex: rowNumber, reason: 'Missing or short name', preview: phone });
         return;
       }
-      if (phone.length < 6) {
-        errorRows.push({ rowIndex: rowNumber, reason: 'Invalid phone number', preview: fullName });
+      if (!/^\d{10}$/.test(phone)) {
+        errorRows.push({
+          rowIndex: rowNumber,
+          reason: 'Invalid phone number (must be exactly 10 digits)',
+          preview: fullName,
+        });
         return;
       }
       const normPhoneKey = phone.replace(/\D/g, '').slice(-10);
@@ -764,8 +769,12 @@ export function validateAndNormalizeImportRows(params: {
         errorRows.push({ rowIndex: rowNumber, reason: 'Missing staff name', preview: role });
         return;
       }
-      if (phone.length < 6) {
-        errorRows.push({ rowIndex: rowNumber, reason: 'Invalid phone number', preview: fullName });
+      if (!/^\d{10}$/.test(phone)) {
+        errorRows.push({
+          rowIndex: rowNumber,
+          reason: 'Invalid phone number (must be exactly 10 digits)',
+          preview: fullName,
+        });
         return;
       }
       const docData: Record<string, unknown> = {

@@ -216,6 +216,30 @@ export interface PlatformAdminRecord {
   updatedAt: string;
 }
 
+export type ActivationRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export interface ActivationRequestRecord {
+  id: string;
+  ownerUid: string;
+  ownerEmail: string;
+  displayName: string;
+  gymName: string;
+  branchName: string;
+  branchCode: string;
+  city: string;
+  state: string;
+  phone: string;
+  requestedPlanId: string;
+  requestedPlanName: string;
+  status: ActivationRequestStatus;
+  activatedPlanId?: string;
+  organizationId?: string;
+  reviewedByUid?: string;
+  rejectionReason?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 // Live Tenant Gym Admin Records (synchronized with firebase-blueprint.json)
 
 export type MemberStatus = 'ACTIVE' | 'EXPIRED' | 'FROZEN' | 'CANCELLED';

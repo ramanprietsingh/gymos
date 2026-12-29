@@ -63,7 +63,7 @@ export const TRANSLATIONS: Record<
     brandTagline: 'One Platform. Every Gym Operation.',
     signInHeading: 'Sign in to GymOS',
     signInSubheading:
-      'Role-verified access for GymOS Platform Owners and subscribed Gym Administrators.',
+      'Role-verified access for GymOS owners and subscribed Gym Administrators.',
     signInWithGoogle: 'Continue with Google',
     signingIn: 'Verifying session...',
     signOut: 'Sign out',
@@ -123,7 +123,7 @@ export const TRANSLATIONS: Record<
     brandTagline: 'एक प्लेटफ़ॉर्म। जिम का हर संचालन।',
     signInHeading: 'GymOS में साइन इन करें',
     signInSubheading:
-      'GymOS प्लेटफ़ॉर्म ओनर और रजिस्टर्ड जिम एडमिन के लिए सुरक्षित भूमिका-आधारित लॉगिन।',
+      'GymOS प्लेटफ़ॉर्म ओनर और रजिस्टर्ड जिम एडमिन के लिए सुरक्षित लॉगिन।',
     signInWithGoogle: 'Google के साथ जारी रखें',
     signingIn: 'सत्र सत्यापित हो रहा है...',
     signOut: 'साइन आउट',
